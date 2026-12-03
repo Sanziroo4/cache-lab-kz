@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: cache-lab-kz
+    runtime: static
+    buildCommand: "true"
+    staticPublishPath: ./public

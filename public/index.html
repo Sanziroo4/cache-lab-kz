@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1f17">
+  <meta name="description" content="Кэш жадтың өнімділікке және қауіпсіздікке әсерін зерттеуге арналған интерактивті зертхана.">
+  <title>Кэш зертханасы</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <a class="skip" href="#main">Негізгі бөлімге өту</a>
+  <div class="shell" id="sholu">
+    <aside class="sidebar" aria-label="Сайт мәзірі">
+      <a class="brand" href="#sholu"><span class="chip" aria-hidden="true"><i></i></span><span>Кэш<br>зертханасы</span></a>
+      <nav aria-label="Бөлімдер">
+        <a href="#sholu"><span aria-hidden="true">⌂</span>Шолу</a>
+        <a href="#olsheu" aria-current="location"><span aria-hidden="true">▥</span>Өлшеу</a>
+        <a href="#grafikter"><span aria-hidden="true">⌁</span>Графиктер</a>
+        <a href="#kauipsizdik"><span aria-hidden="true">♧</span>Қауіпсіздік</a>
+        <a href="#korytyndy"><span aria-hidden="true">◎</span>Қорытынды</a>
+      </nav>
+      <span class="sidebar-caption">Компьютер архитектурасы</span>
+    </aside>
+
+    <main id="main">
+      <header class="masthead reveal">
+        <div>
+          <h1>Кэш зертханасы</h1>
+          <p class="subtitle">Кэш жадтың өнімділікке және қауіпсіздікке әсері</p>
+        </div>
+        <div class="actions">
+          <button type="button" id="start" class="button primary"><span class="play-icon" aria-hidden="true"></span><span id="start-label">Өлшеуді бастау</span></button>
+          <button type="button" id="export" class="button secondary"><span aria-hidden="true">↓</span>CSV жүктеу</button>
+          <button type="button" id="motion" class="button icon-button" aria-pressed="false" aria-label="Фон анимациясын тоқтату" title="Фон анимациясын тоқтату"><span class="motion-icon" aria-hidden="true"></span></button>
+        </div>
+      </header>
+
+      <section id="olsheu" aria-label="Өлшеу">
+        <div class="status-line reveal" style="--delay: 80ms">
+          <span class="status-badge" id="mode"><i aria-hidden="true"></i>Үлгі дерек</span>
+          <p id="run-status" role="status">Өлшеуді бастасаң, графиктер осы құрылғыдағы нәтижемен жаңарады.</p>
+          <progress id="progress" max="100" value="0" aria-label="Өлшеу барысы" hidden></progress>
+        </div>
+        <div class="metrics">
+          <article class="glass metric reveal" style="--delay: 120ms">
+            <span aria-hidden="true" class="metric-icon green">◇</span>
+            <div><h2 id="metric-a-label">Hit медианасы</h2><p><span id="metric-a">—</span><small class="metric-unit"> TSC</small></p></div>
+          </article>
+          <article class="glass metric reveal" style="--delay: 180ms">
+            <span aria-hidden="true" class="metric-icon ivory">◇</span>
+            <div><h2 id="metric-b-label">Miss медианасы</h2><p><span id="metric-b">—</span><small class="metric-unit"> TSC</small></p></div>
+          </article>
+          <article class="glass metric reveal" style="--delay: 240ms">
+            <span aria-hidden="true" class="metric-icon green">⌁</span>
+            <div><h2>Өлшем саны</h2><p><span id="count">—</span></p></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="grafikter" class="charts" aria-label="Графиктер">
+        <article class="glass chart reveal" style="--delay: 300ms">
+          <header><div><h2 id="hist-title">Hit / Miss үлестірімі</h2><p id="hist-desc">Кэш күйінің оқу уақытына әсері</p></div>
+            <div class="legend" aria-label="График белгілері"><span><i></i><b id="series-a">Hit</b></span><span><i></i><b id="series-b">Miss</b></span></div>
+          </header>
+          <div class="plot"><canvas id="histogram" role="img" aria-label="Екі топтың оқу уақыты бойынша гистограммасы. Медианалар жоғарыда көрсетілген."></canvas><output class="tooltip" hidden></output></div>
+          <p class="axis" id="hist-axis">TSC тактілері · үлгі</p>
+        </article>
+        <article class="glass chart reveal" style="--delay: 360ms">
+          <header><div><h2>Жад кідірісі</h2><p id="latency-desc">Массив өлшемі өскендегі кідіріс үлгісі</p></div><span class="chart-note" id="latency-label">4 КБ – 64 МБ</span></header>
+          <div class="plot"><canvas id="latency" role="img" aria-label="Массив өлшемі мен оқу кідірісінің графигі. График мәндері қорытынды кестеде берілген."></canvas><output class="tooltip" hidden></output></div>
+          <p class="axis">Массив өлшемі</p>
+        </article>
+      </section>
+
+      <section class="glass hierarchy reveal" style="--delay: 420ms" aria-labelledby="hierarchy-title">
+        <h2 id="hierarchy-title">Кэш иерархиясы</h2>
+        <div>
+          <div class="levels" aria-label="Жад деңгейлері">
+            <button type="button" data-level="L1" aria-pressed="true">L1</button>
+            <button type="button" data-level="L2" aria-pressed="false">L2</button>
+            <button type="button" data-level="L3" aria-pressed="false">L3</button>
+            <button type="button" data-level="RAM" aria-pressed="false">RAM</button>
+          </div>
+          <p id="level-description" aria-live="polite">L1 — ядроға ең жақын кэш деңгейі. Көлемі шағын, кідірісі қысқа.</p>
+        </div>
+      </section>
+
+      <section id="kauipsizdik" class="explain" aria-label="Қауіпсіздік және қорғаныс">
+        <article class="glass lesson reveal" style="--delay: 480ms">
+          <h2>Қауіпсіздік теориясы</h2>
+          <details><summary>Flush+Reload</summary><p>Кэштегі жолды оқу жылдамырақ. Ортақ жад болған жағдайда осы уақыт айырмасы басқа кодтың сол жолға жүгінгені туралы жанама белгі бере алады.</p></details>
+          <details><summary>Prime+Probe</summary><p>Кэш жиынының бос орындары шектеулі. Бір кодтың жадқа жүгінуі сол жиындағы өзге деректерді ығыстыра алады. Кейінгі оқу кідірісі осы өзгерісті байқатады.</p></details>
+          <details><summary>Spectre / Meltdown</summary><p>Процессор кей операцияларды уақытша орындайды. Олардың архитектуралық нәтижесі жойылса да, кэште байқалатын өзгеріс қалуы мүмкін. Spectre мен Meltdown осы құбылысты әртүрлі механизм арқылы көрсетеді.</p></details>
+        </article>
+        <article class="glass lesson reveal" style="--delay: 540ms">
+          <h2>Қорғаныс және өнімділік</h2>
+          <details>
+            <summary>Constant-time</summary>
+            <p>Өңдеу жолы мен жадқа жүгіну үлгісі құпия мәнге тәуелсіз құрылады.</p>
+            <div class="comparison">
+              <label for="mismatch">64 байттық оқу үлгісі</label>
+              <select id="mismatch">
+                <option value="1">Бірінші байт сәйкес келмейді</option>
+                <option value="64">Соңғы байт сәйкес келмейді</option>
+              </select>
+              <div class="comparison-item"><span>Ерте тоқтау</span><meter id="early-meter" min="0" max="64" value="1" aria-label="Ерте тоқтағандағы тексеріс саны"></meter><strong id="early-ops" aria-live="polite">1</strong></div>
+              <div class="comparison-item"><span>Толық тексеру</span><meter min="0" max="64" value="64" aria-label="Толық тексерістегі тексеріс саны"></meter><strong>64</strong></div>
+              <p>Модель тексеріс санын көрсетеді.</p>
+            </div>
+          </details>
+          <details><summary>Intel CAT</summary><p>Қолдайтын процессорларда ортақ кэштің қолжетімді бөліктерін жұмыс жүктемелері арасында бөлуге болады. Кэш үлесі кішірейсе, кей жүктемелер жиірек жадқа жүгінеді.</p></details>
+          <details><summary>SMT өшіру</summary><p>Бір ядроның ресурстарын қатар пайдаланатын логикалық ағындар саны азаяды. Әсерін бағалау үшін бірдей жүктеменің өнімділігін екі режимде салыстыру қажет.</p></details>
+        </article>
+      </section>
+
+      <section id="korytyndy" class="glass results reveal" style="--delay: 600ms" aria-labelledby="results-title">
+        <header><div><h2 id="results-title">Өлшеу қорытындысы</h2><p id="result-note">Кестеде жад кідірісінің үлгі мәндері көрсетілген.</p></div><span class="summary-chip" id="ratio">Үлгі</span></header>
+        <div class="table-scroll"><table><thead><tr><th scope="col">Массив өлшемі</th><th scope="col" id="table-unit">Шартты кідіріс</th><th scope="col">Үлгі саны</th></tr></thead><tbody id="results"></tbody></table></div>
+        <details class="method"><summary>Өлшеу әдісі</summary><p>Браузер өзіне тиесілі массивтерді бірнеше топтамаға бөліп оқиды. Әр топтаманың орындалған уақытын оқу санына бөледі және медиананы есептейді. Гистограмма 4 КБ пен 64 МБ массивтерінің топтамаларын салыстырады. Нәтиже кідірістің жуық бағасын береді. C++ тәжірибесінде hit және miss уақыты TSC тактілерімен жеке өлшенеді.</p></details>
+      </section>
+      <footer>Кэш зертханасы <span>·</span> Өнімділік және қауіпсіздік</footer>
+    </main>
+  </div>
+</body>
+</html>
