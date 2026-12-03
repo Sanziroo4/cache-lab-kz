@@ -1,130 +1,624 @@
 <!doctype html>
 <html lang="kk">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f1f17">
-  <meta name="description" content="Кэш жадтың өнімділікке және қауіпсіздікке әсерін зерттеуге арналған интерактивті зертхана.">
-  <title>Кэш зертханасы</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css">
-  <script type="module" src="app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1f17">
+<title>Кэш зертханасы</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0f1f17;
+  --card: #16291f;
+  --green: #5fd38d;
+  --text: #e6f2ea;
+  --dim: #8fae9b;
+  --edge: #335344;
+  --red: #ed8b80;
+  font: 16px/1.55 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); background: radial-gradient(ellipse at 80% 0%, #1d3b2b, transparent 54rem), var(--bg); }
+main { width: min(76rem, 100% - 2rem); margin: auto; padding: clamp(1.2rem, 4vw, 3rem) 0; }
+h1, h2, h3 { margin: 0; font: 400 1.5rem/1.14 Georgia, serif; }
+h1 { font-size: clamp(2.6rem, 7vw, 5rem); letter-spacing: -.045em; }
+h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+h3 { font-size: 1.23rem; }
+p { margin: .5rem 0; }
+small, .note, figcaption { color: var(--dim); }
+.note, figcaption { font-size: .9rem; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+button, select, input { font: inherit; }
+button, select { border: 1px solid var(--edge); border-radius: .55rem; padding: .55rem .78rem; background: var(--bg); color: var(--text); min-height: 2.65rem; }
+button, select, summary { cursor: pointer; }
+button { transition: background-color .17s, border-color .17s; }
+button:hover:not(:disabled) { border-color: var(--green); }
+button:disabled { opacity: .55; cursor: default; }
+button.primary { color: #0f1f17; background: var(--green); font-weight: 650; }
+button.primary:hover:not(:disabled) { background: #88e1a9; }
+.tabs, .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tabs { margin: 1.35rem 0 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--edge); }
+.tabs button[aria-selected="true"] { background: var(--card); color: var(--green); border-color: var(--green); }
+[role="tabpanel"]:not([hidden]) { animation: appear .2s ease-out; }
+@keyframes appear { from { opacity: .68; transform: translateY(3px); } }
+.card, .metric { background: linear-gradient(145deg, #1b3226, var(--card) 65%); border: 1px solid var(--edge); border-radius: .85rem; padding: clamp(.85rem, 2.2vw, 1.25rem); min-width: 0; }
+.card + .card { margin-top: .85rem; }
+.settings, .stats, .plots { display: grid; gap: .75rem; }
+.settings { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); margin: 1rem 0; }
+.settings label { display: grid; gap: .28rem; }
+.stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: .85rem 0; }
+.metric { margin: 0; }
+.metric dt { color: var(--dim); font-size: .87rem; }
+.metric dd { margin: 0; font-size: clamp(1.18rem, 4vw, 1.85rem); font-variant-numeric: tabular-nums; color: var(--green); }
+.plots { grid-template-columns: 1.05fr 1fr; }
+.plots .card + .card { margin-top: 0; }
+figure { margin: 0; }
+canvas { display: block; width: 100%; height: clamp(12rem, 36vw, 16rem); margin: .55rem 0; }
+.heat { height: clamp(10rem, 25vw, 13rem); }
+.math { font-variant-numeric: tabular-nums; }
+.progress { width: min(26rem, 100%); display: block; margin: .65rem 0; accent-color: var(--green); }
+.details { margin-top: .7rem; }
+summary { color: var(--green); }
+table { width: 100%; border-collapse: collapse; margin-top: .55rem; font-variant-numeric: tabular-nums; }
+th, td { padding: .31rem .45rem; text-align: left; border-bottom: 1px solid var(--edge); }
+th:last-child, td:last-child { text-align: right; }
+input[type="number"] { color: var(--text); background: var(--bg); border: 1px solid var(--edge); padding: .25rem; width: min(6rem, 100%); border-radius: .3rem; }
+fieldset { border: 0; padding: 0; margin: .7rem 0; display: grid; gap: .4rem; }
+fieldset label { display: flex; align-items: baseline; gap: .55rem; }
+input[type="radio"] { accent-color: var(--green); flex: none; }
+.legend { display: flex; flex-wrap: wrap; gap: .8rem; color: var(--dim); font-size: .89rem; }
+.legend i { display: inline-block; width: .65rem; height: .65rem; margin-right: .3rem; background: var(--green); border-radius: .2rem; }
+.legend span:first-child i { background: var(--red); }
+.status { min-height: 1.55em; color: var(--dim); }
+@media (max-width: 42rem) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .plots { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body>
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-  <a class="skip" href="#main">Негізгі бөлімге өту</a>
-  <div class="shell" id="sholu">
-    <aside class="sidebar" aria-label="Сайт мәзірі">
-      <a class="brand" href="#sholu"><span class="chip" aria-hidden="true"><i></i></span><span>Кэш<br>зертханасы</span></a>
-      <nav aria-label="Бөлімдер">
-        <a href="#sholu"><span aria-hidden="true">⌂</span>Шолу</a>
-        <a href="#olsheu" aria-current="location"><span aria-hidden="true">▥</span>Өлшеу</a>
-        <a href="#grafikter"><span aria-hidden="true">⌁</span>Графиктер</a>
-        <a href="#kauipsizdik"><span aria-hidden="true">♧</span>Қауіпсіздік</a>
-        <a href="#korytyndy"><span aria-hidden="true">◎</span>Қорытынды</a>
-      </nav>
-      <span class="sidebar-caption">Компьютер архитектурасы</span>
-    </aside>
+<main>
+  <header>
+    <h1>Кэш зертханасы</h1>
+    <p class="note">Кэш жадтың өнімділікке және қауіпсіздікке әсері</p>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Зертхана бөлімдері">
+    <button id="tab-sim" role="tab" type="button" aria-controls="sim" aria-selected="true">Симулятор</button>
+    <button id="tab-bench" role="tab" type="button" aria-controls="bench" aria-selected="false" tabindex="-1">Нақты өлшеу</button>
+    <button id="tab-time" role="tab" type="button" aria-controls="time" aria-selected="false" tabindex="-1">Уақыт шабуылы</button>
+    <button id="tab-quiz" role="tab" type="button" aria-controls="quiz" aria-selected="false" tabindex="-1">Тест</button>
+  </nav>
 
-    <main id="main">
-      <header class="masthead reveal">
-        <div>
-          <h1>Кэш зертханасы</h1>
-          <p class="subtitle">Кэш жадтың өнімділікке және қауіпсіздікке әсері</p>
-        </div>
+  <section id="sim" role="tabpanel" aria-labelledby="tab-sim" tabindex="0">
+    <div class="card">
+      <h2>Кэш симуляторы</h2>
+      <form id="config">
+        <div class="settings" id="settings"></div>
         <div class="actions">
-          <button type="button" id="start" class="button primary"><span class="play-icon" aria-hidden="true"></span><span id="start-label">Өлшеуді бастау</span></button>
-          <button type="button" id="export" class="button secondary"><span aria-hidden="true">↓</span>CSV жүктеу</button>
-          <button type="button" id="motion" class="button icon-button" aria-pressed="false" aria-label="Фон анимациясын тоқтату" title="Фон анимациясын тоқтату"><span class="motion-icon" aria-hidden="true"></span></button>
+          <button class="primary" type="submit">Симуляцияны іске қосу</button>
+          <button id="compare" type="button">Барлық алгоритмді салыстыру</button>
         </div>
-      </header>
+      </form>
+      <p class="status" id="sim-status" role="status"></p>
+    </div>
+    <dl class="stats" id="stats"></dl>
+    <div class="plots">
+      <figure class="card">
+        <h3>Кэшке дәл түсу үлесі</h3>
+        <canvas id="hit-chart" role="img" aria-label="Іздің 40 бөлігі бойынша жинақталған дәл түсу үлесі"></canvas>
+        <figcaption>Көлденең ось — орындалған жүгінулер үлесі. Тік ось — жинақталған дәл түсу үлесі.</figcaption>
+        <details class="details"><summary>График мәндерін көру</summary><div id="hit-table"></div></details>
+      </figure>
+      <figure class="card">
+        <h3>Жиындар бойынша мүлт кету картасы</h3>
+        <canvas id="heat-chart" class="heat" role="img" aria-label="Жиындар бойынша кэш мүлт кетуінің картасы"></canvas>
+        <figcaption id="heat-note"></figcaption>
+        <label>Жиын индексі <input id="set-index" type="number" min="0" value="0" step="1"></label>
+        <output id="set-count" for="set-index" aria-live="polite"></output>
+      </figure>
+    </div>
+    <figure class="card details" id="comparison" hidden>
+      <h3>Алты алгоритмнің салыстыруы</h3>
+      <canvas id="compare-chart" role="img" aria-label="Алты алгоритмнің кэшке дәл түсу үлестері"></canvas>
+      <div id="compare-table"></div>
+    </figure>
+  </section>
 
-      <section id="olsheu" aria-label="Өлшеу">
-        <div class="status-line reveal" style="--delay: 80ms">
-          <span class="status-badge" id="mode"><i aria-hidden="true"></i>Үлгі дерек</span>
-          <p id="run-status" role="status">Өлшеуді бастасаң, графиктер осы құрылғыдағы нәтижемен жаңарады.</p>
-          <progress id="progress" max="100" value="0" aria-label="Өлшеу барысы" hidden></progress>
-        </div>
-        <div class="metrics">
-          <article class="glass metric reveal" style="--delay: 120ms">
-            <span aria-hidden="true" class="metric-icon green">◇</span>
-            <div><h2 id="metric-a-label">Hit медианасы</h2><p><span id="metric-a">—</span><small class="metric-unit"> TSC</small></p></div>
-          </article>
-          <article class="glass metric reveal" style="--delay: 180ms">
-            <span aria-hidden="true" class="metric-icon ivory">◇</span>
-            <div><h2 id="metric-b-label">Miss медианасы</h2><p><span id="metric-b">—</span><small class="metric-unit"> TSC</small></p></div>
-          </article>
-          <article class="glass metric reveal" style="--delay: 240ms">
-            <span aria-hidden="true" class="metric-icon green">⌁</span>
-            <div><h2>Өлшем саны</h2><p><span id="count">—</span></p></div>
-          </article>
-        </div>
-      </section>
+  <section id="bench" role="tabpanel" aria-labelledby="tab-bench" tabindex="0" hidden>
+    <div class="card">
+      <h2>Жад кідірісін өлшеу</h2>
+      <p>4 КБ-тан 64 МБ-қа дейінгі массивтерде әр оқудың адресі алдыңғы оқу нәтижесінен алынады.</p>
+      <p class="note">Браузер таймерінің дәлдігі шектеулі. Нәтижеге браузерді оңтайландыру, жүйе жүктемесі және құрылғының күйі әсер етеді.</p>
+      <div class="actions">
+        <button class="primary" id="measure" type="button">Өлшеуді бастау</button>
+        <button id="csv" type="button" disabled>CSV жүктеу</button>
+      </div>
+      <progress class="progress" id="progress" max="15" value="0" aria-label="Өлшеу барысы" hidden></progress>
+      <p class="status" id="bench-status" role="status">Өлшеуді бастауға дайын.</p>
+    </div>
+    <figure class="card">
+      <h3>Массив өлшемі және оқу кідірісі</h3>
+      <canvas id="bench-chart" role="img" aria-label="Массив өлшеміне қарай бір оқуға кеткен уақыт"></canvas>
+      <figcaption>Көлденең ось — екі еселенетін массив өлшемі. Тік ось — бір оқудың кідірісі, нс.</figcaption>
+      <ul id="boundaries"></ul>
+      <div id="bench-table"></div>
+    </figure>
+  </section>
 
-      <section id="grafikter" class="charts" aria-label="Графиктер">
-        <article class="glass chart reveal" style="--delay: 300ms">
-          <header><div><h2 id="hist-title">Hit / Miss үлестірімі</h2><p id="hist-desc">Кэш күйінің оқу уақытына әсері</p></div>
-            <div class="legend" aria-label="График белгілері"><span><i></i><b id="series-a">Hit</b></span><span><i></i><b id="series-b">Miss</b></span></div>
-          </header>
-          <div class="plot"><canvas id="histogram" role="img" aria-label="Екі топтың оқу уақыты бойынша гистограммасы. Медианалар жоғарыда көрсетілген."></canvas><output class="tooltip" hidden></output></div>
-          <p class="axis" id="hist-axis">TSC тактілері · үлгі</p>
-        </article>
-        <article class="glass chart reveal" style="--delay: 360ms">
-          <header><div><h2>Жад кідірісі</h2><p id="latency-desc">Массив өлшемі өскендегі кідіріс үлгісі</p></div><span class="chart-note" id="latency-label">4 КБ – 64 МБ</span></header>
-          <div class="plot"><canvas id="latency" role="img" aria-label="Массив өлшемі мен оқу кідірісінің графигі. График мәндері қорытынды кестеде берілген."></canvas><output class="tooltip" hidden></output></div>
-          <p class="axis">Массив өлшемі</p>
-        </article>
-      </section>
+  <section id="time" role="tabpanel" aria-labelledby="tab-time" tabindex="0" hidden>
+    <div class="card">
+      <h2>Уақыт айырмасы және қорғаныс</h2>
+      <p>Ашық оқу мысалдарында ерте тоқтайтын және толық тексеретін модельдердің уақытын салыстыр.</p>
+      <p class="note">Көлденең осьте алдын ала белгілі сәйкестік саны көрсетіледі. Уақыт мәндері осы зертханаға арналған шартты мысалдар.</p>
+      <label><input id="noise" type="checkbox" checked> Өлшемге шуыл қосу</label>
+      <div class="actions details"><button class="primary" id="timing-run" type="button">Уақыттарды салыстыру</button></div>
+      <p class="status" id="time-status" role="status"></p>
+    </div>
+    <figure class="card">
+      <h3>Орташа жауап уақыты, мкс</h3>
+      <div class="legend"><span><i></i>Ерте тоқтау</span><span><i></i>Толық тексеру</span></div>
+      <canvas id="time-chart" role="img" aria-label="Ашық мысалдар бойынша екі модельдің уақыттары"></canvas>
+      <div id="time-table"></div>
+    </figure>
+  </section>
 
-      <section class="glass hierarchy reveal" style="--delay: 420ms" aria-labelledby="hierarchy-title">
-        <h2 id="hierarchy-title">Кэш иерархиясы</h2>
-        <div>
-          <div class="levels" aria-label="Жад деңгейлері">
-            <button type="button" data-level="L1" aria-pressed="true">L1</button>
-            <button type="button" data-level="L2" aria-pressed="false">L2</button>
-            <button type="button" data-level="L3" aria-pressed="false">L3</button>
-            <button type="button" data-level="RAM" aria-pressed="false">RAM</button>
-          </div>
-          <p id="level-description" aria-live="polite">L1 — ядроға ең жақын кэш деңгейі. Көлемі шағын, кідірісі қысқа.</p>
-        </div>
-      </section>
+  <section id="quiz" role="tabpanel" aria-labelledby="tab-quiz" tabindex="0" hidden>
+    <div class="card">
+      <h2>Біліміңді тексер</h2>
+      <div id="quiz-body"></div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const fmt = new Intl.NumberFormat("kk-KZ", { maximumFractionDigits: 2 });
+const num = value => fmt.format(value);
+const size = kb => kb < 1024 ? kb + " КБ" : kb / 1024 + " МБ";
+const pause = () => new Promise(resolve => setTimeout(resolve, 0));
+const green = "#5fd38d", red = "#ed8b80", dim = "#8fae9b";
+const names = ["Жол бойынша", "Баған бойынша", "Қадаммен (16)", "Кездейсоқ", "Көбейту ijk", "Көбейту ikj"];
+const fields = [
+  ["cache", "Кэш көлемі", [4, 16, 32, 64], 16, value => value + " КБ"],
+  ["line", "Кэш жолы", [32, 64, 128], 64, value => value + " байт"],
+  ["ways", "Ассоциативтілік", [1, 2, 4, 8], 4, String],
+  ["policy", "Ауыстыру саясаты", ["LRU", "FIFO"], "LRU", String],
+  ["n", "Матрица өлшемі", [32, 64, 128, 256, 512], 128, value => value + " × " + value],
+  ["mode", "Алгоритм", [0, 1, 2, 3, 4, 5], 0, index => names[index]]
+];
+const settings = byId("settings");
+for (const [key, title, values, initial, format] of fields) {
+  const label = document.createElement("label");
+  const select = document.createElement("select");
+  select.name = key;
+  label.textContent = title;
+  for (const value of values) select.add(new Option(format(value), value, value === initial, value === initial));
+  label.append(select);
+  settings.append(label);
+}
 
-      <section id="kauipsizdik" class="explain" aria-label="Қауіпсіздік және қорғаныс">
-        <article class="glass lesson reveal" style="--delay: 480ms">
-          <h2>Қауіпсіздік теориясы</h2>
-          <details><summary>Flush+Reload</summary><p>Кэштегі жолды оқу жылдамырақ. Ортақ жад болған жағдайда осы уақыт айырмасы басқа кодтың сол жолға жүгінгені туралы жанама белгі бере алады.</p></details>
-          <details><summary>Prime+Probe</summary><p>Кэш жиынының бос орындары шектеулі. Бір кодтың жадқа жүгінуі сол жиындағы өзге деректерді ығыстыра алады. Кейінгі оқу кідірісі осы өзгерісті байқатады.</p></details>
-          <details><summary>Spectre / Meltdown</summary><p>Процессор кей операцияларды уақытша орындайды. Олардың архитектуралық нәтижесі жойылса да, кэште байқалатын өзгеріс қалуы мүмкін. Spectre мен Meltdown осы құбылысты әртүрлі механизм арқылы көрсетеді.</p></details>
-        </article>
-        <article class="glass lesson reveal" style="--delay: 540ms">
-          <h2>Қорғаныс және өнімділік</h2>
-          <details>
-            <summary>Constant-time</summary>
-            <p>Өңдеу жолы мен жадқа жүгіну үлгісі құпия мәнге тәуелсіз құрылады.</p>
-            <div class="comparison">
-              <label for="mismatch">64 байттық оқу үлгісі</label>
-              <select id="mismatch">
-                <option value="1">Бірінші байт сәйкес келмейді</option>
-                <option value="64">Соңғы байт сәйкес келмейді</option>
-              </select>
-              <div class="comparison-item"><span>Ерте тоқтау</span><meter id="early-meter" min="0" max="64" value="1" aria-label="Ерте тоқтағандағы тексеріс саны"></meter><strong id="early-ops" aria-live="polite">1</strong></div>
-              <div class="comparison-item"><span>Толық тексеру</span><meter min="0" max="64" value="64" aria-label="Толық тексерістегі тексеріс саны"></meter><strong>64</strong></div>
-              <p>Модель тексеріс санын көрсетеді.</p>
-            </div>
-          </details>
-          <details><summary>Intel CAT</summary><p>Қолдайтын процессорларда ортақ кэштің қолжетімді бөліктерін жұмыс жүктемелері арасында бөлуге болады. Кэш үлесі кішірейсе, кей жүктемелер жиірек жадқа жүгінеді.</p></details>
-          <details><summary>SMT өшіру</summary><p>Бір ядроның ресурстарын қатар пайдаланатын логикалық ағындар саны азаяды. Әсерін бағалау үшін бірдей жүктеменің өнімділігін екі режимде салыстыру қажет.</p></details>
-        </article>
-      </section>
+const tabs = [...document.querySelectorAll("[role=tab]")];
+function selectTab(index, focus) {
+  tabs.forEach((tab, i) => {
+    const active = i === index;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    byId(tab.getAttribute("aria-controls")).hidden = !active;
+  });
+  if (focus) tabs[index].focus();
+  requestAnimationFrame(drawCharts);
+}
+tabs.forEach((tab, index) => {
+  tab.onclick = () => selectTab(index, false);
+  tab.onkeydown = event => {
+    const target = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    selectTab(target, true);
+  };
+});
 
-      <section id="korytyndy" class="glass results reveal" style="--delay: 600ms" aria-labelledby="results-title">
-        <header><div><h2 id="results-title">Өлшеу қорытындысы</h2><p id="result-note">Кестеде жад кідірісінің үлгі мәндері көрсетілген.</p></div><span class="summary-chip" id="ratio">Үлгі</span></header>
-        <div class="table-scroll"><table><thead><tr><th scope="col">Массив өлшемі</th><th scope="col" id="table-unit">Шартты кідіріс</th><th scope="col">Үлгі саны</th></tr></thead><tbody id="results"></tbody></table></div>
-        <details class="method"><summary>Өлшеу әдісі</summary><p>Браузер өзіне тиесілі массивтерді бірнеше топтамаға бөліп оқиды. Әр топтаманың орындалған уақытын оқу санына бөледі және медиананы есептейді. Гистограмма 4 КБ пен 64 МБ массивтерінің топтамаларын салыстырады. Нәтиже кідірістің жуық бағасын береді. C++ тәжірибесінде hit және miss уақыты TSC тактілерімен жеке өлшенеді.</p></details>
-      </section>
-      <footer>Кэш зертханасы <span>·</span> Өнімділік және қауіпсіздік</footer>
-    </main>
-  </div>
+function table(id, headings, rows) {
+  const element = document.createElement("table");
+  const header = element.createTHead().insertRow();
+  for (const title of headings) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = title;
+    header.append(th);
+  }
+  const body = element.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    for (const value of row) tr.insertCell().textContent = value;
+  }
+  byId(id).replaceChildren(element);
+}
+
+let simulation, comparisons = [], readings = [], times = [];
+
+// Әр алгоритм симуляторға байт адресін жібереді.
+function visit(n, mode, access) {
+  const length = n * n;
+  const a = (i, j) => i * n + j;
+  if (mode === 2) {
+    for (let index = 0; index < length; index += 16) access(index * 8);
+    return;
+  }
+  if (mode === 3) {
+    const order = Uint32Array.from({ length }, (_, index) => index);
+    for (let i = length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    for (const index of order) access(index * 8);
+    return;
+  }
+  if (mode < 2) {
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) access(a(mode === 0 ? i : j, mode === 0 ? j : i) * 8);
+    return;
+  }
+  function read(i, j, k) {
+    access(a(i, k) * 8);
+    access((length + a(k, j)) * 8);
+    access((2 * length + a(i, j)) * 8);
+  }
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++)
+      for (let k = 0; k < n; k++) {
+        if (mode === 4) read(i, j, k);
+        else read(i, k, j);
+      }
+  }
+}
+
+function simulate({ cache, line, ways, policy, n, mode }) {
+  if (mode >= 4) n = Math.min(n, 64);
+  const sets = cache * 1024 / line / ways;
+  const tags = new Int32Array(sets * ways).fill(-1);
+  const age = new Uint32Array(tags.length);
+  const heat = new Uint32Array(sets);
+  const total = mode >= 4 ? 3 * n ** 3 : mode === 2 ? n ** 2 / 16 : n ** 2;
+  const points = [];
+  let hit = 0, count = 0;
+  // Ізді өлшемдері бір-бірінен ең көбі бір жүгінуге айырылатын 40 бөлікке бөлеміз.
+  let limit = Math.ceil(total / 40);
+  visit(n, mode, address => {
+    const block = Math.floor(address / line);
+    const set = block % sets;
+    const tag = Math.floor(block / sets);
+    const first = set * ways;
+    let slot = first, match = -1;
+    for (let i = first; i < first + ways; i++) {
+      if (tags[i] === tag) { match = i; break; }
+      if (age[i] < age[slot]) slot = i;
+    }
+    count++;
+    if (match >= 0) {
+      hit++;
+      if (policy === "LRU") age[match] = count;
+    } else {
+      heat[set]++;
+      tags[slot] = tag;
+      age[slot] = count;
+    }
+    if (count === limit) {
+      points.push({ x: 100 * count / total, y: 100 * hit / count });
+      limit = Math.ceil((points.length + 1) * total / 40);
+    }
+  });
+  return { n, sets, points, heat, count, hit, miss: count - hit, rate: 100 * hit / count };
+}
+
+function config() {
+  const v = Object.fromEntries(new FormData(byId("config")));
+  return { cache: +v.cache, line: +v.line, ways: +v.ways, policy: v.policy, n: +v.n, mode: +v.mode };
+}
+function showSet() {
+  const input = byId("set-index");
+  const index = input.valueAsNumber;
+  byId("set-count").textContent = Number.isInteger(index) && index >= 0 && index < simulation.sets
+    ? num(simulation.heat[index]) + " мүлт кету"
+    : "0–" + (simulation.sets - 1) + " аралығындағы бүтін сан енгіз.";
+}
+function runSimulation(event) {
+  if (event) event.preventDefault();
+  const input = config();
+  simulation = simulate(input);
+  const { rate, miss, sets, count, n, points, heat } = simulation;
+  byId("stats").replaceChildren(...[
+    ["Дәл түсу үлесі", num(rate) + "%"], ["Мүлт кету саны", num(miss)],
+    ["Жиын саны", num(sets)], ["Шартты кідіріс", num(1 + 100 * miss / count) + " нс"]
+  ].map(([title, value]) => {
+    const div = document.createElement("div");
+    div.className = "metric";
+    const term = document.createElement("dt"), definition = document.createElement("dd");
+    term.textContent = title;
+    definition.textContent = value;
+    div.append(term, definition);
+    return div;
+  }));
+  byId("sim-status").textContent = names[input.mode] + " · " + n + " × " + n + " · " + num(count) + " жүгіну";
+  byId("heat-note").textContent = "Әр ұяшық — бір жиын. Қызыл түс қаныққан сайын мүлт кету жиілейді. Ең көп мән — " + num(Math.max(...heat)) + ".";
+  byId("set-index").max = sets - 1;
+  byId("set-index").value = 0;
+  showSet();
+  table("hit-table", ["Жүгінулер үлесі", "Дәл түсу үлесі"], points.map(p => [num(p.x) + "%", num(p.y) + "%"]));
+  drawCharts();
+}
+byId("config").addEventListener("submit", runSimulation);
+byId("set-index").addEventListener("input", showSet);
+byId("config").addEventListener("change", () => { byId("comparison").hidden = true; runSimulation(); });
+byId("compare").onclick = async event => {
+  const input = config();
+  const controls = [...event.currentTarget.form.querySelectorAll("select, button")];
+  controls.forEach(control => { control.disabled = true; });
+  byId("sim-status").textContent = "Алгоритмдер салыстырылып жатыр…";
+  try {
+    const result = [];
+    for (let mode = 0; mode < names.length; mode++) {
+      await pause();
+      result.push(simulate({ ...input, mode }));
+    }
+    comparisons = result;
+    byId("comparison").hidden = false;
+    table("compare-table", ["Алгоритм", "Дәл түсу үлесі"], comparisons.map((r, i) => [names[i], num(r.rate) + "%"]));
+    byId("sim-status").textContent = "Алты алгоритм салыстырылды.";
+    drawCharts();
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+  }
+};
+
+// Саттоло ауыстыруы барлық түйінді қамтитын бір цикл құрады.
+function makeCycle(kb) {
+  const array = new Uint32Array(kb * 256);
+  const nodes = array.length / 16;
+  const order = Uint32Array.from({ length: nodes }, (_, index) => index * 16);
+  for (let i = nodes - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * i);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  for (let i = 0; i < nodes; i++) array[i * 16] = order[i];
+  return array;
+}
+function chase(array, index, count) {
+  for (let i = 0; i < count; i++) index = array[index];
+  return index;
+}
+function measure(kb) {
+  const array = makeCycle(kb);
+  const startIndex = chase(array, 0, array.length / 16);
+  const count = 2000000;
+  const start = performance.now();
+  const index = chase(array, startIndex, count);
+  const ns = (performance.now() - start) * 1e6 / count;
+  return { kb, ns, index };
+}
+function showReadings() {
+  table("bench-table", ["Массив өлшемі", "Кідіріс, нс"], readings.map(row => [size(row.kb), num(row.ns)]));
+  const items = [];
+  for (let i = 1; i < readings.length; i++) {
+    const previous = readings[i - 1], row = readings[i];
+    if (previous.ns <= 0 || row.ns <= 1.3 * previous.ns) continue;
+    const li = document.createElement("li");
+    li.textContent = size(previous.kb) + " – " + size(row.kb) + " аралығы · " + num(row.ns / previous.ns) + " есе · кэш деңгейінің шекарасы болуы мүмкін";
+    items.push(li);
+  }
+  byId("boundaries").replaceChildren(...items);
+  drawCharts();
+}
+byId("measure").onclick = async event => {
+  const button = event.currentTarget, progress = byId("progress"), status = byId("bench-status");
+  button.disabled = byId("csv").disabled = true;
+  readings = [];
+  progress.value = 0;
+  progress.hidden = false;
+  showReadings();
+  try {
+    for (let kb = 4; kb <= 65536; kb *= 2) {
+      status.textContent = size(kb) + " массиві өлшеніп жатыр…";
+      await pause();
+      readings.push(measure(kb));
+      progress.value = readings.length;
+      showReadings();
+      await pause();
+    }
+    status.textContent = "15 өлшем дайын." + (byId("boundaries").childElementCount ? "" : " 1,3 еседен асатын өсім байқалмады.");
+  } catch {
+    status.textContent = "Өлшеу үзілді. Дайын өлшем саны — " + readings.length + ".";
+  } finally {
+    progress.hidden = true;
+    button.disabled = false;
+    byId("csv").disabled = readings.length === 0;
+  }
+};
+byId("csv").onclick = () => {
+  const lines = ["size_kb,latency_ns", ...readings.map(row => row.kb + "," + row.ns.toFixed(4))];
+  const url = URL.createObjectURL(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "cache-latency.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+// Ашық мысалдарда белгілі сәйкестік саны ғана өзгереді.
+function compareTiming() {
+  const noise = byId("noise").checked;
+  times = Array.from({ length: 6 }, (_, known) => {
+    let offset = 0;
+    for (let i = 0; noise && i < 15; i++) offset += (Math.random() + Math.random() + Math.random() - 1.5) * 40 / 15;
+    return { known, early: 100 + 40 * known + offset, full: 300 + offset };
+  });
+  table("time-table", ["Белгілі сәйкестік", "Ерте тоқтау, мкс", "Толық тексеру, мкс"],
+    times.map(t => [t.known, num(t.early), num(t.full)]));
+  byId("time-status").textContent = "Ерте тоқтау уақыты сәйкестік санына байланысты. Толық тексеруде уақыт үлгісіне тек шуыл әсер етеді.";
+  drawCharts();
+}
+byId("timing-run").onclick = compareTiming;
+
+function surface(id) {
+  const canvas = byId(id);
+  const { width, height } = canvas.getBoundingClientRect();
+  const ctx = canvas.getContext("2d");
+  if (!ctx || width < 1 || height < 1) return null;
+  const scale = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.font = "12px system-ui";
+  return { ctx, width, height };
+}
+function grid({ ctx, width, height }, maximum, suffix) {
+  const left = 42, right = width - 20, top = 12, bottom = height - 28;
+  ctx.strokeStyle = "#335344";
+  ctx.fillStyle = dim;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const y = bottom - (bottom - top) * i / 4;
+    ctx.beginPath();
+    ctx.moveTo(left, y);
+    ctx.lineTo(right, y);
+    ctx.stroke();
+    ctx.fillText(num(maximum * i / 4) + suffix, left - 5, y);
+  }
+  return { left, right, bottom, y: value => bottom - (bottom - top) * value / maximum };
+}
+function axisLabel(ctx, text, x, y) {
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = dim;
+  ctx.fillText(text, x, y);
+}
+function lineChart(id, points, maxX, maxY, marks, suffix) {
+  const s = surface(id);
+  if (!s) return;
+  const { ctx } = s, g = grid(s, maxY, suffix);
+  const x = value => g.left + (g.right - g.left) * value / maxX;
+  marks.forEach(([value, label]) => axisLabel(ctx, label, x(value), g.bottom + 7));
+  ctx.strokeStyle = green;
+  ctx.fillStyle = green;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  points.forEach((p, index) => {
+    if (index === 0) ctx.moveTo(x(p.x), g.y(p.y));
+    else ctx.lineTo(x(p.x), g.y(p.y));
+  });
+  ctx.stroke();
+  if (points.length <= 15) points.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(x(p.x), g.y(p.y), 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+function barChart(id, groups, labels, maximum, colors, suffix) {
+  const s = surface(id);
+  if (!s || !groups.length) return;
+  const { ctx } = s, g = grid(s, maximum, suffix);
+  const unit = (g.right - g.left) / groups.length;
+  groups.forEach((values, index) => {
+    const center = g.left + (index + .5) * unit;
+    const width = unit * .68 / values.length;
+    values.forEach((value, series) => {
+      ctx.fillStyle = colors[series];
+      const y = g.y(value);
+      ctx.fillRect(center - values.length * width / 2 + series * width, y, Math.max(1, width - 2), g.bottom - y);
+    });
+    axisLabel(ctx, labels[index], center, g.bottom + 7);
+  });
+}
+function drawHeat() {
+  const s = surface("heat-chart");
+  if (!s) return;
+  const { ctx, width, height } = s, heat = simulation.heat;
+  const peak = Math.max(1, ...heat);
+  const cols = Math.ceil(Math.sqrt(heat.length * width / height));
+  const w = width / cols, h = height / Math.ceil(heat.length / cols);
+  heat.forEach((value, index) => {
+    ctx.fillStyle = value ? "rgba(237,139,128," + (.2 + .8 * value / peak) + ")" : "#233e30";
+    ctx.fillRect(index % cols * w, Math.floor(index / cols) * h, w - 1, h - 1);
+  });
+}
+function drawCharts() {
+  if (simulation && !byId("sim").hidden) {
+    lineChart("hit-chart", simulation.points, 100, 100, [[0, "0%"], [25, "25%"], [50, "50%"], [75, "75%"], [100, "100%"]], "%");
+    drawHeat();
+    if (!byId("comparison").hidden) barChart("compare-chart", comparisons.map(r => [r.rate]), ["Жол", "Баған", "Қадам", "Кездейсоқ", "ijk", "ikj"], 100, [green], "%");
+  }
+  if (!byId("bench").hidden) {
+    const max = Math.max(4, Math.ceil(Math.max(0, ...readings.map(r => r.ns)) / 4) * 4);
+    lineChart("bench-chart", readings.map(r => ({ x: Math.log2(r.kb) - 2, y: r.ns })), 14, max, [[0, "4 КБ"], [4, "64 КБ"], [8, "1 МБ"], [14, "64 МБ"]], "");
+  }
+  if (!byId("time").hidden) barChart("time-chart", times.map(t => [t.early, t.full]), times.map(t => t.known), 360, [red, green], "");
+}
+let redraw;
+const resize = new ResizeObserver(() => {
+  cancelAnimationFrame(redraw);
+  redraw = requestAnimationFrame(drawCharts);
+});
+document.querySelectorAll("canvas").forEach(canvas => resize.observe(canvas));
+
+const questions = [
+  ["Процессор ядросына әдетте қай кэш деңгейі ең жақын?", "L1", "L3", "Жедел жад"],
+  ["Кеңістіктік локальдік нені білдіреді?", "Жақын адрестерге көп ұзамай жүгіну ықтимал", "Бір адреске ғана қайта жүгінеді", "Адрес әрдайым кездейсоқ таңдалады"],
+  ["Flush+Reload қандай құбылысқа сүйенеді?", "Кэштегі және кэштен тыс оқу уақытының айырмасына", "Файл өлшемінің өзгеруіне", "Графикалық жад түсінің өзгеруіне"],
+  ["Тұрақты уақыт тәсілінің мақсаты қандай?", "Орындалу уақытының құпия мәнге тәуелділігін азайту", "Құпияға қарай қосымша қадам қосу", "Таймерді дәлдеу"],
+  ["Spectre кезінде уақытша орындалу қандай із қалдыруы мүмкін?", "Кейін өлшеуге болатын кэш күйінің өзгерісін", "Тұрақты түрде дискіге жазылатын файлды", "Кэш көлемінің физикалық өзгерісін"]
+];
+let questionIndex = 0, score = 0;
+function showQuiz(focus = false) {
+  const body = byId("quiz-body");
+  const title = document.createElement("h3");
+  title.tabIndex = -1;
+  if (questionIndex === questions.length) {
+    title.textContent = "Нәтиже — " + score + " / " + questions.length;
+    const retry = document.createElement("button");
+    retry.className = "primary details";
+    retry.textContent = "Қайта өту";
+    retry.onclick = () => { questionIndex = score = 0; showQuiz(true); };
+    body.replaceChildren(title, retry);
+  } else {
+    const [question, ...answers] = questions[questionIndex];
+    title.textContent = question;
+    const count = document.createElement("p");
+    count.className = "note";
+    count.textContent = (questionIndex + 1) + " / " + questions.length + " сұрақ";
+    const form = document.createElement("form");
+    const options = document.createElement("fieldset");
+    options.setAttribute("aria-label", question);
+    const order = [0, 1, 2];
+    for (let i = 2; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    for (const index of order) {
+      const label = document.createElement("label"), radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "answer";
+      radio.value = index;
+      radio.required = true;
+      label.append(radio, answers[index]);
+      options.append(label);
+    }
+    const button = document.createElement("button");
+    button.className = "primary";
+    button.textContent = questionIndex === questions.length - 1 ? "Нәтижені көру" : "Келесі сұрақ";
+    form.append(options, button);
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (new FormData(form).get("answer") === "0") score++;
+      questionIndex++;
+      showQuiz(true);
+    };
+    body.replaceChildren(count, title, form);
+  }
+  if (focus) title.focus();
+}
+showQuiz();
+compareTiming();
+runSimulation();
+</script>
 </body>
 </html>
