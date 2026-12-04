@@ -2,7 +2,7 @@
 <html lang="kk">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
   <title>Кэшке саяхат · Процессорды құтқар</title>
@@ -78,23 +78,56 @@
     #prompt[data-tone="hit"] { color: var(--sage); } #prompt[data-tone="miss"] { color: var(--clay); }
     .deadline { display: flex; align-items: center; gap: .45rem; color: #d4dce0; font: .8125rem Consolas, monospace; white-space: nowrap; }
     progress { width: 4.5rem; height: .45rem; accent-color: var(--teal); }
-    .room-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: .28rem; margin-bottom: .3rem; }
-    .room-strip span { text-align: center; padding: .22rem .12rem; color: var(--quiet); background: var(--deep); border: 1px solid var(--line); font: 700 .78rem/1.2 Consolas, monospace; }
-    .room-strip [aria-current] { color: var(--gold); background: #302c27; border-color: #a2845e; }
-    .touch-controls { display: flex; justify-content: space-between; align-items: center; gap: .65rem 1rem; padding: .55rem .7rem; border: 1px solid var(--line); border-top: 0; background: #192631; }
-    .move-pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: .14rem; width: 9.2rem; aspect-ratio: 1; flex: none; touch-action: none; user-select: none; -webkit-user-select: none; }
-    .move-pad button { min-height: 0; padding: 0; font-size: 1.42rem; touch-action: none; }
-    .move-pad button[data-direction='ArrowUp'] { grid-area: 1 / 2; }
-    .move-pad button[data-direction='ArrowLeft'] { grid-area: 2 / 1; }
-    .move-pad button[data-direction='ArrowRight'] { grid-area: 2 / 3; }
-    .move-pad button[data-direction='ArrowDown'] { grid-area: 3 / 2; }
-    .move-pad button[data-active] { color: var(--gold); border-color: #b69766; background: #3a332a; }
-    .pad-center { grid-area: 2 / 2; border: 1px solid #33434f; border-radius: .2rem; background: #14202a; }
-    .touch-actions { display: grid; gap: .46rem; flex: 1; max-width: 12rem; }
-    .touch-actions button { min-height: 3rem; touch-action: manipulation; }
-    .shell[data-touch='true'] .controls { display: none; }
-    .shell[data-touch='true'] .tools button { min-height: 2.75rem; }
-    .shell[data-touch='true'] #pause kbd { display: none; }
+    .joystick, .action-icon {
+      display: grid; place-items: center; aspect-ratio: 1; padding: 0; border-radius: 50%;
+      pointer-events: auto; border: 1px solid #a4b3baac; background: #192a387d;
+    }
+    .joystick {
+      width: clamp(4.4rem, 21dvh, 5.5rem); touch-action: none; user-select: none; -webkit-user-select: none;
+      box-shadow: inset 0 0 0 .22rem #a2aeb321, inset 0 .14rem .5rem #10192390;
+    }
+    .joystick[data-held] { background: #1a2a3a91; border-color: #e2c398bf; }
+    .joystick-knob {
+      width: 45%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+      border: 1px solid #e4ceacd4; background: #c2ae94a6; box-shadow: 0 .12rem .18rem #111b26bd;
+      transform: translate(var(--pad-x, 0px), var(--pad-y, 0px));
+    }
+    .touch-controls {
+      position: absolute; inset: auto calc(4% + var(--map-side, 0px)) calc(9% + var(--map-bottom, 0px)); display: flex; align-items: center;
+      justify-content: space-between; gap: 1rem; pointer-events: none;
+    }
+    .touch-actions { display: flex; align-items: center; gap: clamp(.25rem, 1vw, .7rem); }
+    .action-icon {
+      width: clamp(3rem, 13.5dvh, 3.55rem); min-height: 3rem; touch-action: manipulation;
+      box-shadow: inset 0 0 0 .15rem #b7c1c31c;
+    }
+    .action-icon:hover { background: #253a4b91; }
+    .action-icon[data-ready] { border-color: #e0b879d9; background: #7d562982; box-shadow: inset 0 0 0 .15rem #e5b8782f; }
+    .action-icon:disabled { opacity: .62; }
+    .action-icon canvas { width: 56%; height: auto; pointer-events: none; }
+    .phone-status {
+      position: absolute; left: 50%; bottom: calc(2.8% + var(--map-bottom, 0px)); transform: translateX(-50%); pointer-events: none;
+      display: grid; justify-items: center; gap: .18rem; width: min(47%, 21rem);
+      padding: .2rem .3rem; color: var(--paper); background: #141f2bd1; border: 1px solid #6d7e8680;
+      font: 700 .6875rem/1.2 Consolas, monospace; text-align: center;
+    }
+    .phone-status[data-tone='miss'] { color: var(--clay); }
+    .phone-status[data-tone='hit'] { color: var(--sage); }
+    #phone-graph { display: block; width: 46%; max-width: 8rem; height: .6rem; }
+    .phone-tools { align-content: stretch; }
+    .phone-tools dd { margin: 0; gap: .2rem; }
+    .phone-tools button { min-width: 2.1rem; width: clamp(2.1rem, 6vw, 2.65rem); min-height: 2.55rem; padding: .3rem; touch-action: manipulation; }
+    .phone-tools canvas { display: block; width: .98rem; height: auto; margin: auto; }
+    .metrics .phone-request { border: 1px solid #b69766; background: #283338; padding: .2rem .34rem; min-width: 0; }
+    .metrics .phone-request dd { gap: .2rem; flex-direction: column; margin: 0; text-align: center; }
+    #phone-address { color: var(--gold); font-size: clamp(.88rem, 2.55vw, 1.6rem); line-height: 1; }
+    #phone-request-detail { min-height: .66rem; font-size: .66rem; font-weight: 400; color: var(--paper); }
+    #phone-deadline { display: block; width: 92%; height: .25rem; margin-top: .22rem; }
+    .rotate-panel { width: min(100%, 27rem); padding: 1.35rem; text-align: center; background: var(--panel); border: 1px solid #68787e; }
+    .rotate-panel canvas { display: block; width: 6rem; height: auto; margin: 0 auto .75rem; }
+    .rotate-panel h2 { color: var(--gold); font: 800 clamp(1.12rem, 6vw, 1.6rem)/1.2 Consolas, monospace; }
+    .rotate-panel p { color: var(--quiet); margin: .5rem 0 1rem; }
+    body.mobile-game { overflow: hidden; overscroll-behavior: none; }
     .dock { display: flex; justify-content: space-between; align-items: center; gap: .55rem 1.2rem; padding: .6rem .7rem 0; flex-wrap: wrap; }
     .start-menu { padding: .85rem 0 0; }
     .mode-header { display: flex; justify-content: space-between; align-items: center; gap: .45rem 1rem; flex-wrap: wrap; margin-bottom: .55rem; }
@@ -169,42 +202,29 @@
       .brand canvas { width: 10rem; }
       .tools .icon-button span { display: none; }
     }
-    @media (orientation: portrait) and (max-width: 700px) and (max-height: 740px) {
-      .shell[data-touch='true']:not([data-screen='menu']) { padding-top: .35rem; }
-      .shell[data-touch='true']:not([data-screen='menu']) .masthead { margin-bottom: .35rem; }
-      .shell[data-touch='true']:not([data-screen='menu']) .brand p { display: none; }
-      .shell[data-touch='true']:not([data-screen='menu']) .metrics > div { padding: .25rem .2rem; }
-      .shell[data-touch='true']:not([data-screen='menu']) .metrics dt { font-size: .77rem; }
-      .shell[data-touch='true']:not([data-screen='menu']) .action { padding-block: .3rem; }
-      .shell[data-touch='true']:not([data-screen='menu']) #prompt { font-size: .8125rem; }
-      .touch-controls { padding: .4rem .55rem; }
-      .move-pad { width: 8.55rem; }
-      .touch-actions button { min-height: 2.75rem; }
+    .shell[data-layout='landscape'], .shell[data-layout='rotate'] {
+      display: grid; width: 100%; height: 100vh; height: 100dvh;
+      padding: max(.26rem, env(safe-area-inset-top)) max(.35rem, env(safe-area-inset-right))
+        max(.26rem, env(safe-area-inset-bottom)) max(.35rem, env(safe-area-inset-left));
     }
-    @media (orientation: landscape) and (max-height: 500px) {
-      .shell[data-touch='true']:not([data-screen='menu']) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) clamp(9rem, 23vw, 12rem);
-        gap: .25rem .45rem;
-        width: min(100%, max(32rem, calc((100dvh - 10.75rem) * 2.54 + 12rem)));
-        padding: .25rem .4rem .45rem;
-      }
-      .shell[data-touch='true']:not([data-screen='menu']) .masthead,
-      .shell[data-touch='true']:not([data-screen='menu']) .metrics { grid-column: 1 / -1; margin-bottom: 0; }
-      .shell[data-touch='true']:not([data-screen='menu']) .metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-      .shell[data-touch='true']:not([data-screen='menu']) .metrics > div { border-top: 0; }
-      .shell[data-touch='true']:not([data-screen='menu']) .metrics > div + div { border-left: 1px solid var(--line); }
-      .shell[data-touch='true']:not([data-screen='menu']) .brand canvas { width: 10rem; }
-      .shell[data-touch='true']:not([data-screen='menu']) .brand p { font-size: .7rem; }
-      .shell[data-touch='true']:not([data-screen='menu']) .metrics dt { font-size: .72rem; }
-      .shell[data-touch='true']:not([data-screen='menu']) .metrics dd { font-size: 1.08rem; }
-      .shell[data-touch='true']:not([data-screen='menu']) .stage { grid-area: 3 / 1; align-self: start; }
-      .shell[data-touch='true']:not([data-screen='menu']) #action { grid-area: 4 / 1; border-top: 1px solid var(--line); }
-      .shell[data-touch='true']:not([data-screen='menu']) #play-dock { grid-area: 5 / 1; padding: .2rem 0 0; }
-      .touch-controls { grid-area: 3 / 2 / span 3; align-self: start; flex-direction: column; justify-content: center; gap: .45rem; padding: .35rem; border-top: 1px solid var(--line); }
-      .move-pad { width: 8.6rem; }
-      .touch-actions { display: flex; flex: none; width: 100%; max-width: none; gap: .35rem; }
-      .touch-actions button { flex: 1; min-width: 0; min-height: 2.75rem; padding-inline: .18rem; font-size: .78rem; }
+    .shell[data-layout='landscape'] { grid-template-rows: auto minmax(0, 1fr); gap: .25rem; }
+    .shell[data-layout='landscape'] :is(.masthead, #action, #play-dock) { display: none; }
+    .shell[data-layout='landscape'] .metrics {
+      grid-template-columns: .78fr .95fr .76fr minmax(7rem, 2.22fr) 1fr 1fr .86fr auto;
+      margin: 0; min-width: 0;
+    }
+    .shell[data-layout='landscape'] .metrics > div { border-top-width: 0; padding-block: .23rem; }
+    .shell[data-layout='landscape'] .metrics > .phone-request { border-top-width: 1px; }
+    .shell[data-layout='landscape'] .metrics dt { font-size: clamp(.61rem, 1.55vw, .8rem); }
+    .shell[data-layout='landscape'] .metrics dd { font-size: clamp(.92rem, 2.25vw, 1.48rem); }
+    .shell[data-layout='landscape'] .stage { display: grid; min-width: 0; min-height: 0; place-items: stretch; }
+    .shell[data-layout='landscape'] #arena { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+    .shell[data-layout='rotate'] { place-items: center; }
+    .shell[data-layout='rotate'] > :not(.rotate-panel) { display: none; }
+    .shell[data-touch='true'] .tools button { min-height: 2.75rem; }
+    @media (max-height: 310px) {
+      .touch-controls { bottom: calc(5% + var(--map-bottom, 0px)); }
+      .phone-status { bottom: calc(1% + var(--map-bottom, 0px)); }
     }
     @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
   </style>
@@ -232,14 +252,29 @@
       <div><dt data-copy="score">Ұпай</dt><dd id="score" class="gold">0</dd></div>
       <div><dt data-copy="time">Уақыт</dt><dd id="time">00:00</dd></div>
       <div><dt data-copy="energy">Қуат</dt><dd><span id="energy" class="energy" role="img"></span></dd></div>
-      <div><dt data-copy="hitRate">Табылу үлесі</dt><dd id="hit-rate" class="hit">0%</dd></div>
-      <div><dt data-copy="missRate">Табылмау үлесі</dt><dd id="miss-rate" class="miss">0%</dd></div>
+      <div id="phone-request" class="phone-request" hidden>
+        <dt class="sr" data-copy="request">Сұрау</dt>
+        <dd><span id="phone-address" aria-live="polite"></span><small id="phone-request-detail"></small></dd>
+        <progress id="phone-deadline" max="1" value="0" data-label="request"></progress>
+      </div>
+      <div><dt id="hit-heading" data-copy="hitRate">Табылу үлесі</dt><dd id="hit-rate" class="hit">0%</dd></div>
+      <div><dt id="miss-heading" data-copy="missRate">Табылмау үлесі</dt><dd id="miss-rate" class="miss">0%</dd></div>
       <div><dt>AMAT</dt><dd class="amat"><span id="amat">2.0</span><small data-copy="cycles">цикл</small></dd></div>
+      <div id="phone-tools" class="phone-tools" hidden>
+        <dt class="sr" data-copy="settings">Баптаулар</dt>
+        <dd>
+          <button id="phone-fullscreen" type="button" data-label="fullscreen" hidden><canvas id="phone-expand-icon" width="16" height="16" aria-hidden="true"></canvas></button>
+          <button id="phone-pause" type="button" data-label="pause"><canvas id="phone-pause-icon" width="16" height="16" aria-hidden="true"></canvas></button>
+        </dd>
+      </div>
     </dl>
 
-    <div id="room-strip" class="room-strip" role="group" data-label="roomLabel" hidden>
-      <span data-room="cpu" data-copy="cpuSign">Процессор</span><span data-room="cache" data-copy="cacheSign">Кэш</span><span data-room="ram" data-copy="ramSign">Жедел жад</span>
-    </div>
+    <section id="rotate-panel" class="rotate-panel" aria-labelledby="rotate-title" hidden>
+      <canvas id="rotate-mark" width="88" height="42" aria-hidden="true"></canvas>
+      <h2 id="rotate-title" data-copy="rotate">Телефонды көлденең бұр</h2>
+      <p data-copy="rotateHint">Телефонды бұрғанша ойын уақыты тоқтайды.</p>
+      <button id="rotate-back" type="button" data-copy="home">Басты бет</button>
+    </section>
     <section class="stage" aria-label="Процессор, кэш және жедел жад" data-label="stage">
       <canvas id="arena" width="520" height="205" tabindex="-1" aria-describedby="objective prompt" data-label="arenaLabel">
         <span data-copy="canvasRequired">Ойынға Canvas қолдайтын браузер керек.</span>
@@ -251,24 +286,23 @@
           <button id="start" class="primary play-button" type="button"><canvas id="play-mark" width="13" height="13" aria-hidden="true"></canvas><span data-copy="start">Ойынды бастау</span></button>
         </div>
       </div>
+      <section id="touch-controls" class="touch-controls" data-label="touchControls" hidden>
+        <div id="move-pad" class="joystick" role="group" data-label="joystick"><span class="joystick-knob" aria-hidden="true"></span></div>
+        <div class="touch-actions" role="group" data-label="actions">
+          <button id="touch-check" class="action-icon" type="button" data-label="check"><canvas id="check-mark" width="24" height="24" aria-hidden="true"></canvas></button>
+          <button id="touch-pick" class="action-icon" type="button" data-label="take"><canvas id="lift-mark" width="24" height="24" aria-hidden="true"></canvas></button>
+          <button id="touch-place" class="action-icon" type="button" data-label="put"><canvas id="lower-mark" width="24" height="24" aria-hidden="true"></canvas></button>
+        </div>
+      </section>
+      <div id="phone-status" class="phone-status" hidden>
+        <canvas id="phone-graph" width="112" height="25" role="img" data-label="graphLabel"></canvas>
+        <p id="phone-message" aria-live="polite"></p>
+      </div>
     </section>
     <section id="action" class="action" aria-label="Ағымдағы тапсырма" data-label="currentObjective" hidden>
       <p id="objective"></p>
       <p id="prompt" aria-live="polite"></p>
       <label id="deadline" class="deadline" hidden><span data-copy="request">Сұрау</span> <progress id="request-time" max="1" value="1"></progress><span id="request-seconds"></span></label>
-    </section>
-    <section id="touch-controls" class="touch-controls" data-label="touchControls" hidden>
-      <div id="move-pad" class="move-pad" role="group" data-label="move">
-        <button type="button" tabindex="-1" data-direction="ArrowUp" data-label="up">↑</button>
-        <button type="button" tabindex="-1" data-direction="ArrowLeft" data-label="left">←</button>
-        <span class="pad-center" aria-hidden="true"></span>
-        <button type="button" tabindex="-1" data-direction="ArrowRight" data-label="right">→</button>
-        <button type="button" tabindex="-1" data-direction="ArrowDown" data-label="down">↓</button>
-      </div>
-      <div class="touch-actions">
-        <button id="touch-check" type="button" data-copy="check">Тексеру</button>
-        <button id="touch-block" class="primary" type="button" data-copy="take">Блокты алу</button>
-      </div>
     </section>
 
     <section id="menu" class="start-menu" aria-label="Басты бет" data-label="home">
@@ -307,17 +341,22 @@
     const $ = id => document.getElementById(id);
     const arena = $('arena');
     const worldWidth = arena.width;
+    const worldHeight = arena.height;
+    const landscapeHeight = worldHeight + 12;
     // Kazakh is the default. English remains available from the welcome screen.
     const copy = {
       title: ['Кэшке саяхат', 'CACHE QUEST'], subtitle: ['Процессорды құтқар', 'Save the CPU'],
       language: ['Тіл', 'Language'], settings: ['Баптаулар', 'Settings'], pause: ['Үзіліс', 'Pause'],
       metrics: ['Ойын көрсеткіштері', 'Live game metrics'], score: ['Ұпай', 'Score'], time: ['Уақыт', 'Time'], energy: ['Қуат', 'Energy'],
       hitRate: ['Табылу үлесі', 'Hit rate'], missRate: ['Табылмау үлесі', 'Miss rate'], cycles: ['цикл', 'cycles'],
+      hitShort: ['Табылу', 'Hits'], missShort: ['Табылмау', 'Misses'],
       stage: ['Процессор, кэш және жедел жад', 'CPU, cache and RAM warehouse'],
       arenaLabel: ['Ойын алаңы. WASD немесе бағыттау пернелерімен қозғал.', 'Game arena. Use WASD or the arrow keys to move.'],
-      arenaTouchLabel: ['Ойын алаңы. Экрандағы бағыт батырмаларымен жүр.', 'Game arena. Move with the on-screen direction pad.'],
-      roomLabel: ['Ағымдағы аймақ', 'Current room'], touchControls: ['Экрандағы басқару', 'Touch controls'],
-      up: ['Жоғары', 'Up'], down: ['Төмен', 'Down'], left: ['Солға', 'Left'], right: ['Оңға', 'Right'],
+      arenaTouchLabel: ['Ойын алаңы. Джойстикпен қозғал.', 'Game arena. Move with the joystick.'],
+      touchControls: ['Экрандағы басқару', 'Touch controls'], joystick: ['Жүру джойстигі', 'Movement joystick'], actions: ['Блок әрекеттері', 'Block actions'],
+      rotate: ['Телефонды көлденең бұр', 'Turn your phone sideways'],
+      rotateHint: ['Телефонды бұрғанша ойын уақыты тоқтайды.', 'The clock stays paused until you rotate your phone.'],
+      fullscreen: ['Толық экран', 'Full screen'],
       take: ['Блокты алу', 'Pick up'], put: ['Блокты салу', 'Place block'],
       canvasRequired: ['Ойынға Canvas қолдайтын браузер керек.', 'A browser with Canvas support is required.'],
       welcome: ['Қош келдің!', 'Welcome!'],
@@ -351,20 +390,20 @@
       localitySetup: ['Бұл режимде қатар тұрған төрт сөз бір кэш блогына сыяды.', 'This mode uses four-word blocks to show how adjacent addresses share a cache line.'],
       blockSetup: ['Блок үлкейсе, бір кэш ұясына көршілес бірнеше сөз бірге жүктеледі.', 'A larger block brings adjacent words into the same cache slot.'],
       helpIntro: ['Кэш шағын әрі жылдам. Жедел жадқа көбірек блок сыяды, бірақ одан дерек алу ұзағырақ. Процессор сұраған блокты тексеру үшін кэш сөресінің алдына келіп, <kbd>SPACE</kbd> немесе <kbd>ENTER</kbd> бас.', 'The cache is small and fast. RAM holds more data and takes longer to reach. Stand below the cache rack and press <kbd>SPACE</kbd> or <kbd>ENTER</kbd> to check the requested block.'],
-      helpIntroTouch: ['Кэш шағын әрі жылдам. Жедел жадқа көбірек блок сыяды, одан дерек алу ұзағырақ. Кэш сөресінің алдына келіп, <strong>Тексеру</strong> батырмасын бас.', 'The cache is small and fast. RAM holds more data and takes longer to reach. Stand below the cache rack and tap <strong>Check</strong>.'],
+      helpIntroTouch: ['Кэш шағын әрі жылдам. Жедел жадқа көбірек блок сыяды, одан дерек алу ұзағырақ. Сұралған блокты жоғарыдан оқы. Кэш сөресінің алдына келіп, <strong>үлкейткіш</strong> белгішесін бас.', 'The cache is small and fast. RAM holds more data and takes longer to reach. Read the request at the top. Stand below the cache rack and tap the <strong>magnifying glass</strong>.'],
       helpFetchTitle: ['Блокты алу', 'Fetch a block'],
       helpFetch: ['Кэштен табылған блок 10 ұпай қосады. Табылмаса, 15 ұпай шегеріледі. Блок кэште жоқ екенін көрсең, жедел жадқа бірден бар. Дұрыс сөренің алдында <kbd>E</kbd> басқанда, ойын табылмаған блокты есептеп, оны қолыңа береді. Кэшке қайтып, <kbd>E</kbd> басып сал. Кэш толы болса, алмастыру ережесіне сай ұя таңда.', 'A hit earns 10 points and a miss costs 15. If the block is absent, go straight to RAM. Press <kbd>E</kbd> at the correct shelf to register the miss and pick up the block. Return below the cache and press <kbd>E</kbd> to place it. If the cache is full, select a slot using your policy.'],
-      helpFetchTouch: ['Кэштен табылған блок 10 ұпай қосады. Табылмаса, 15 ұпай шегеріледі. Кэште жоқ блокты жедел жадтан бірден алуға болады. Дұрыс сөренің алдында <strong>Блокты алу</strong> батырмасын бас. Кэшке қайтып, <strong>Блокты салу</strong> батырмасын бас. Кэш толы болса, ережеге сай ұя таңда.', 'A hit earns 10 points and a miss costs 15. Go straight to RAM for an absent block. Tap <strong>Pick up</strong> at the matching shelf. Return to the cache and tap <strong>Place block</strong>. If the cache is full, choose a slot using your policy.'],
+      helpFetchTouch: ['Кэштен табылған блок 10 ұпай қосады. Табылмаса, 15 ұпай шегеріледі. Кэште жоқ блокты жедел жадтағы тиісті сөреге барып, <strong>↑</strong> белгішесімен ал. Кэшке қайтып, <strong>↓</strong> белгішесімен сал. Кэш толы болса, ережеге сай ұя таңда.', 'A hit earns 10 points and a miss costs 15. For an absent block, go to the matching RAM shelf and tap <strong>↑</strong>. Return to the cache and tap <strong>↓</strong>. If the cache is full, choose a slot using your policy.'],
       helpKeysTitle: ['Басқару мен қуат', 'Controls and energy'],
       helpKeys: ['<kbd>WASD</kbd> немесе бағыттау пернелерімен жүр. Сұрау мерзімі бітсе, бір қуат жоғалады. <kbd>P</kbd> ойынды кідіртеді.', 'Use <kbd>WASD</kbd> or the arrow keys to move. Requests that expire cost one energy. Press <kbd>P</kbd> to pause.'],
-      helpKeysTouch: ['Жүру үшін экрандағы бағытты басып тұр. Сұрау мерзімі бітсе, бір қуат жоғалады. Жоғарыдағы <strong>Үзіліс</strong> батырмасы уақытты тоқтатады.', 'Hold a direction on the screen to move. An expired request costs one energy. Tap <strong>Pause</strong> at the top to stop the clock.'],
+      helpKeysTouch: ['Жүру үшін сол жақтағы дөңгелек джойстикті жылжыт. Сұрау мерзімі бітсе, бір қуат жоғалады. Жоғарыдағы үзіліс белгішесі уақытты тоқтатады.', 'Move the round joystick on the left to walk. An expired request costs one energy. Use the pause icon at the top to stop the clock.'],
       helpMemoryTitle: ['Жад өнімділігі', 'Memory performance'],
       helpMemory: ['Көршілес сөздер бір блокқа сыяды. Жүгіну реті, блок өлшемі, кэш сыйымдылығы және алмастыру ережесі табылу үлесіне әсер етеді. AMAT — жадқа жүгінудің орташа уақыты. Ол 2 циклге табылмау үлесін 20 циклге көбейтіп қосу арқылы есептеледі.', 'Nearby words can share a block. Access order, block size, cache capacity and replacement policy affect your hit rate. AMAT is the average memory access time, calculated as 2 cycles plus the miss rate multiplied by 20 cycles.'],
       pathTitle: ['Жадты оқу ретін таңда', 'Choose an access path'],
       pathIntro: ['10 × 8 массивін бос кэшпен оқисың. Бір блокқа төрт көршілес сөз сыяды. {quota} сұрауды орындап, табылу үлесін кемінде 60%-ға жеткіз.', 'Read a 10 × 8 array from a cold cache. Each block holds four adjacent words. Complete {quota} requests with at least 60% hits.'],
       rowMajor: ['Жолмен оқу', 'Row-major'], colMajor: ['Бағанмен оқу', 'Column-major'],
-      rowExample: ['Әр жолды көлденең оқы. Басы 01, 02, 03, 04.', 'Read across each row. Start 01, 02, 03, 04.'],
-      colExample: ['Әр бағанды тігінен оқы. Басы 01, 09, 17, 25.', 'Read down each column. Start 01, 09, 17, 25.'],
+      rowExample: ['Әр жолды көлденең оқы. Басы {addresses}.', 'Read across each row. Start {addresses}.'],
+      colExample: ['Әр бағанды тігінен оқы. Басы {addresses}.', 'Read down each column. Start {addresses}.'],
       rowBonus: ['Жолмен оқу үшін +25 ұпай. Көршілес сөздер бір блокқа сыяды.', 'Row-major bonus +25. Neighboring words can share a block.'],
       colNote: ['Бағанмен оқығанда әр қадам 8 сөзге жылжиды.', 'Column-major. Each step jumps eight words.'],
       cacheFull: ['Кэш толды · {policy}', 'Cache full · {policy}'], placeThis: ['{block} блогын салу үшін бір ұяны босат.', 'Free a slot to place block {block}.'],
@@ -388,19 +427,19 @@
       waiting: ['Процессор сұрауы күтілуде', 'Waiting for CPU request'],
       blockAddress: ['Блок {block}', 'Block {block}'], wordAddress: ['Сөз {word} · блок {block}', 'Word {word} · block {block}'],
       checkAtCache: ['Enter — тексеру', 'Enter to check'], goToCache: ['Кэштен тексер. Жоқ болса, жедел жадтан ал', 'Check cache. Fetch from RAM if absent'],
-      checkAtCacheTouch: ['Тексеру батырмасын бас', 'Tap Check'],
+      checkAtCacheTouch: ['Үлкейткішпен тексер', 'Tap the magnifying glass'],
       searchRam: ['{block} блогын жедел жадтан тап · E — алу', 'Find {block} in RAM · E to pick up'],
-      searchRamTouch: ['{block} блогын жедел жадтан тап · Блокты алу', 'Find {block} in RAM · Pick up'],
+      searchRamTouch: ['{block} блогын жедел жадтан ↑ белгішесімен ал', 'Pick up {block} from RAM with ↑'],
       carryToCache: ['Қолыңда {block} блогы · кэште E басып сал', 'Carrying {block} · E to place at cache'],
-      carryToCacheTouch: ['Қолыңда {block} блогы · кэште Блокты салу батырмасын бас', 'Carrying {block} · Tap Place block at the cache'],
+      carryToCacheTouch: ['{block} блогын кэшке апарып, ↓ белгішесімен сал', 'Carry {block} to cache and tap ↓'],
       expired: ['Сұрау мерзімі бітті. Қуат −1.', 'Request expired. Energy −1.'],
       bankInspect: ['Бұл сөреде {range} блоктары бар. Блокты алу үшін E бас.', 'Bank {range}. Press E to pick up your block.'],
-      bankInspectTouch: ['Бұл сөреде {range} блоктары бар. Блокты алу батырмасын бас.', 'Bank {range}. Tap Pick up to take your block.'],
+      bankInspectTouch: ['Бұл сөреде {range} блоктары бар. Блокты ↑ белгішесімен ал.', 'Bank {range}. Take the requested block with ↑.'],
       standCache: ['Тексеру үшін кэш сөресінің алдына кел.', 'Stand below the cache rack to check it.'],
       standRam: ['Блокты алу үшін жедел жад сөресінің алдына кел.', 'Stand below a RAM shelf to pick up a block.'],
       wrongBank: ['Бұл сөреде {range} блоктары бар. Сұралған блок басқа сөреде.', 'Bank {range} has a different range.'],
       cachedAlready: ['Бұл блок кэште бар. Кэшке барып, Enter бас.', 'This block is already cached. Check the cache with Enter.'],
-      cachedAlreadyTouch: ['Бұл блок кэште бар. Кэшке барып, Тексеру батырмасын бас.', 'This block is already cached. Go to the cache and tap Check.'],
+      cachedAlreadyTouch: ['Бұл блок кэште бар. Кэшке барып, үлкейткішті бас.', 'This block is already cached. Go to the cache and tap the magnifying glass.'],
       returnCache: ['Блокты кэш сөресінің алдына әкел.', 'Bring the block to the space below the cache rack.'],
       won: ['ПРОЦЕССОР ҚҰТҚАРЫЛДЫ', 'CPU SAVED'], lost: ['ОЙЫН АЯҚТАЛДЫ', 'GAME OVER'],
       cpuWorkDone: ['Процессор жадтағы тапсырмаларын аяқтады.', 'The CPU finished its memory workload.'],
@@ -453,15 +492,15 @@
     ];
 
     const levels = {
-      Rookie: { seconds: 160, energy: 5, lookup: 17, fetch: 44, gap: 1.4, quota: 10, bossAt: 30, bossRounds: 5, bossHits: 3 },
-      Standard: { seconds: 135, energy: 4, lookup: 13, fetch: 34, gap: 1.2, quota: 12, bossAt: 40, bossRounds: 6, bossHits: 4 },
-      Expert: { seconds: 115, energy: 3, lookup: 10, fetch: 26, gap: 1, quota: 14, bossAt: 50, bossRounds: 7, bossHits: 5 }
+      Rookie: { seconds: 160, energy: 5, lookup: 17, fetch: 44, gap: 1.4, quota: 10, bossAt: 30, bossRounds: 5, bossHits: 3, bossSwap: 3.5 },
+      Standard: { seconds: 135, energy: 4, lookup: 13, fetch: 34, gap: 1.2, quota: 12, bossAt: 40, bossRounds: 6, bossHits: 4, bossSwap: 2.5 },
+      Expert: { seconds: 115, energy: 3, lookup: 10, fetch: 26, gap: 1, quota: 14, bossAt: 50, bossRounds: 7, bossHits: 5, bossSwap: 1.8 }
     };
-    const starterBlocks = [3, 7, 12, 19, 24, 31, 42, 56];
-    const practiceRequests = [12, 12, 19, 31, 12, 54, 54, 42, 12, 31, 70, 70, 12, 42, 31, 76, 76, 12];
+    const previewBlocks = [3, 7, 12, 19, 24, 31, 42, 56];
     const bossAttacks = ['FLOOD', 'CONFLICT', 'REPEAT', 'RANDOM', 'REPEAT', 'FLOOD', 'REPEAT'];
-    const pool = [3, 7, 12, 19, 24, 31, 42, 56, 70, 76];
     const memoryWords = 96;
+    const previousOpening = new Map();
+    let previousMatrixOffset = -1;
     const hitTime = 2;
     const missPenalty = 20;
     const localityTarget = .6;
@@ -473,14 +512,14 @@
     const keys = new Set();
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const coarsePointer = matchMedia('(any-pointer: coarse)');
-    const narrowWindow = matchMedia('(max-width: 700px)');
-    const portraitWindow = matchMedia('(max-width: 700px) and (orientation: portrait)');
+    const narrowWindow = matchMedia('(max-width: 700px), (max-width: 1030px) and (max-height: 500px)');
+    const landscapeWindow = matchMedia('(orientation: landscape)');
     const movePad = $('move-pad');
-    const padButtons = [...movePad.querySelectorAll('[data-direction]')];
     const touchMove = { pointer: null, x: 0, y: 0 };
     const dialog = $('dialog');
     let modal = '';
     let game;
+    let layout = 'desktop';
 
     function hasTouchControls() {
       return coarsePointer.matches || narrowWindow.matches || navigator.maxTouchPoints > 0;
@@ -519,23 +558,53 @@
       return cache.reduce((oldest, entry, index) => entry[field] < cache[oldest][field] ? index : oldest, 0);
     }
 
+    function randomFrom(items) {
+      return items[randomInt(items.length)];
+    }
+
+    function blockAddresses(size) {
+      return Array.from({ length: memoryWords / size }, (_, index) => 1 + index * size);
+    }
+
+    function pickRoundBlocks(bases, count) {
+      const shuffled = bases.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const other = randomInt(i + 1);
+        [shuffled[i], shuffled[other]] = [shuffled[other], shuffled[i]];
+      }
+      return { initial: shuffled.slice(0, count), cold: shuffled[count] };
+    }
+
+    function prepareRound(preview, blockSize, level) {
+      const { mode, capacity } = preferences;
+      const bases = blockAddresses(blockSize);
+      if (preview) return { bases, initial: previewBlocks.slice(0, capacity).map(address => blockBase(address, blockSize)) };
+      if (mode === 'locality') {
+        const matrixOffset = randomFrom([0, 4, 8, 12, 16].filter(value => value !== previousMatrixOffset));
+        previousMatrixOffset = matrixOffset;
+        return { bases, initial: [], matrixOffset };
+      }
+      const { initial, cold } = pickRoundBlocks(bases, capacity);
+      const previous = previousOpening.get(mode);
+      const opening = randomFrom(initial.filter(base => base !== previous));
+      previousOpening.set(mode, opening);
+      const coldAt = (mode === 'boss' ? Math.ceil(level.bossAt / 10) : 2) + randomInt(3);
+      return { bases, initial, opening, cold, coldAt };
+    }
+
     function makeGame(preview = false) {
       const blockSize = preferences.mode === 'locality' ? 4 : preferences.blockSize;
       const level = levels[preferences.difficulty];
-      const cache = Array(preferences.capacity).fill(null);
-      let order = 0;
-      if (preview || preferences.mode !== 'locality') {
-        for (const address of starterBlocks.slice(0, cache.length)) {
-          const base = blockBase(address, blockSize);
-          cache[order] = { base, inserted: order + 1, used: order + 1 };
-          order++;
-        }
-      }
+      const round = prepareRound(preview, blockSize, level);
+      const cache = Array.from({ length: preferences.capacity }, (_, index) => {
+        const base = round.initial[index];
+        return base === undefined ? null : { base, inserted: index + 1, used: index + 1 };
+      });
       return {
-        ...preferences, level, blockSize, cache, order,
+        ...preferences, level, blockSize, cache, round, order: round.initial.length,
         screen: preview ? 'menu' : 'play', won: false, t: 0, score: 0, energy: level.energy,
         hits: 0, misses: 0, completed: 0, combo: 0, history: [],
-        sequence: 0, request: null, nextAt: .65, lastAddress: 12,
+        sequence: 0, request: null, nextAt: .65, lastAddress: round.opening ?? 1,
         path: null, stream: [], boss: null, eviction: null,
         player: { x: preview ? 227 : 111, y: preview ? 164 : 165, direction: 'right', moving: false, step: 0, pose: null },
         cpu: null, effect: null, particles: [], slotFlash: null, delivery: null, shakeUntil: 0, note: null
@@ -556,16 +625,16 @@
 
     // A 10×8 array exceeds even the largest cache down a column. Four-word
     // blocks let nearby row addresses share a line in the locality challenge.
-    function addressOrder(path) {
+    function addressOrder(path, offset = 0) {
       return Array.from({ length: 80 }, (_, index) => {
-        if (path === 'row') return index + 1;
-        return (index % 10) * 8 + Math.floor(index / 10) + 1;
+        if (path === 'row') return offset + index + 1;
+        return offset + (index % 10) * 8 + Math.floor(index / 10) + 1;
       });
     }
 
     function choosePath(path) {
       game.path = path;
-      game.stream = addressOrder(path);
+      game.stream = addressOrder(path, game.round.matrixOffset);
       if (path === 'row') {
         game.score += 25;
         message(tr('rowBonus'), 'hit', 5);
@@ -577,26 +646,41 @@
       refreshMetrics();
     }
 
+    function injectVirusBlock(index, reserved = []) {
+      const available = game.round.bases.filter(base => !reserved.includes(base) && cacheSlot(base) === -1);
+      const base = randomFrom(available);
+      const displaced = game.cache[index]?.base;
+      writeSlot(index, base);
+      game.eviction = null;
+      game.boss.swap = { index, at: game.t };
+      return displaced;
+    }
+
+    // The virus keeps replacing other slots while the keeper is away from
+    // the cache. The active request retains its lookup result during a trip.
+    function tickVirus() {
+      const boss = game.boss;
+      if (!boss || game.t < boss.nextSwap) return;
+      boss.nextSwap = game.t + game.level.bossSwap;
+      const reserved = [game.request?.base, blockBase(game.lastAddress, game.blockSize)];
+      const candidates = game.cache.flatMap((entry, index) =>
+        !reserved.includes(entry?.base) && index !== boss.swap?.index ? [index] : []);
+      if (candidates.length) injectVirusBlock(randomFrom(candidates), reserved);
+    }
+
     function bossAddress() {
       const boss = game.boss;
       const attack = bossAttacks[boss.started++];
       boss.attack = attack;
       boss.attackAt = game.t;
-      boss.affected = [];
       const occupied = game.cache.map((entry, index) => ({ entry, index })).filter(slot => slot.entry);
       const newest = occupied.reduce((best, slot) => !best || slot.entry.used > best.entry.used ? slot : best, null);
       if (attack === 'RANDOM') return 1 + randomInt(memoryWords);
       if (attack === 'REPEAT') return game.lastAddress;
 
-      const pollution = Array.from({ length: 16 }, (_, i) => blockBase(81 + i, game.blockSize))
-        .find(base => !game.cache.some(entry => entry?.base === base));
       const index = replacementIndex(game.cache, game.policy);
-      const evicted = game.cache[index]?.base;
-      if (pollution !== undefined) {
-        writeSlot(index, pollution);
-        boss.affected.push(index);
-        if (attack === 'CONFLICT' && evicted !== undefined) return evicted;
-      }
+      const evicted = injectVirusBlock(index);
+      if (attack === 'CONFLICT' && evicted !== undefined) return evicted;
       if (newest && game.cache[newest.index] === newest.entry) return newest.entry.base;
       return game.cache.find(Boolean)?.base ?? game.lastAddress;
     }
@@ -605,14 +689,17 @@
       if (game.boss) return bossAddress();
       const index = game.sequence++;
       if (game.path) return game.stream[index % game.stream.length];
-      if (index < practiceRequests.length) return practiceRequests[index];
-      if (Math.random() < .72) return pool[randomInt(pool.length)];
-      return 1 + randomInt(memoryWords);
+      const { opening, cold, coldAt, initial, bases } = game.round;
+      let base;
+      if (index === 0) base = opening;
+      else if (index === coldAt || index === coldAt + 1 && Math.random() < .75) base = cold;
+      else base = randomFrom(index < coldAt || Math.random() < .7 ? initial : bases);
+      return base + randomInt(game.blockSize);
     }
 
     function issueRequest() {
       const address = nextAddress();
-      const duration = game.level.lookup;
+      const duration = game.boss ? Math.max(8, Math.ceil(game.level.lookup * .75)) : game.level.lookup;
       game.request = { address, base: blockBase(address, game.blockSize), phase: 'lookup', due: game.t + duration, duration };
       setCpuPose('call', 1.3);
       playSound('request');
@@ -676,13 +763,16 @@
       game.lastAddress = game.request.address;
       game.request = null;
       game.eviction = null;
-      game.nextAt = game.t + game.level.gap;
+      game.nextAt = game.t + requestGap();
       game.completed++;
       if (game.boss) {
         finishBossRound();
       } else if (game.mode === 'boss' && game.score >= game.level.bossAt) {
-        game.boss = { started: 0, resolved: 0, hits: 0, attack: '', affected: [], since: game.t, attackAt: -Infinity, reaction: null };
-        game.nextAt = game.t + 2.2;
+        game.boss = {
+          started: 0, resolved: 0, hits: 0, attack: '', since: game.t, attackAt: -Infinity, reaction: null,
+          nextSwap: game.t + game.level.bossSwap, swap: null
+        };
+        game.nextAt = game.t + 1.55;
         setCpuPose('worry', 2.1);
         setPlayerPose('surprised', .8);
         flash(tr('bossVirus'), 'miss', 2.1);
@@ -692,6 +782,10 @@
         const pass = game.mode !== 'locality' || stats().hitRate >= localityTarget;
         finishGame(pass, tr(pass ? 'cpuWorkDone' : 'localityLost'));
       }
+    }
+
+    function requestGap() {
+      return game.boss ? game.level.gap * .55 : game.level.gap;
     }
 
     function finishBossRound() {
@@ -705,7 +799,7 @@
       game.combo = 0;
       game.request = null;
       game.eviction = null;
-      game.nextAt = game.t + game.level.gap;
+      game.nextAt = game.t + requestGap();
       setPlayerPose('surprised', .5);
       setCpuPose('worry', 1.1);
       flash(tr('expiredFlash'), 'miss');
@@ -853,7 +947,7 @@
       if (!dx && !dy) return;
       if (player.pose?.until > game.t && game.t - player.pose.began < .17) return;
       const speed = game.request?.phase === 'carry' ? 74 : 84;
-      const distance = speed * dt / Math.hypot(dx, dy);
+      const distance = speed * dt / Math.max(1, Math.hypot(dx, dy));
       if (Math.abs(dx) >= Math.abs(dy)) player.direction = dx < 0 ? 'left' : 'right';
       else player.direction = dy < 0 ? 'up' : 'down';
       if (dx && canWalk(player.x + dx * distance, player.y)) { player.x += dx * distance; player.moving = true; }
@@ -876,7 +970,9 @@
         game.delivery = null;
       }
       if (game.request && game.t >= game.request.due) expireRequest();
-      if (game.screen === 'play' && !game.request && game.t >= game.nextAt) issueRequest();
+      if (game.screen !== 'play') return;
+      tickVirus();
+      if (!game.request && game.t >= game.nextAt) issueRequest();
     }
 
     // The original chiptune loops and short effects use independent gain buses.
@@ -971,7 +1067,7 @@
     }
 
     function musicScene() {
-      if (!settings.music || document.hidden || modal === 'pause') return '';
+      if (!settings.music || document.hidden || modal === 'pause' || layout === 'rotate') return '';
       if (game.screen === 'menu') return 'menu';
       if (game.screen === 'ended') return game.won ? 'win' : 'loss';
       if (game.boss) return 'boss';
@@ -1124,12 +1220,15 @@
     }
 
     function showPaths() {
+      const examples = path => ({
+        addresses: addressOrder(path, game.round.matrixOffset).slice(0, 4).map(digits).join(', ')
+      });
       showDialog('path', `
         <h2 id="dialog-title">${tr('pathTitle')}</h2>
         <p>${tr('pathIntro', { quota: game.level.quota })}</p>
         <div class="path-options">
-          <button type="button" data-action="row"><span>${tr('rowMajor')}</span><canvas id="row-diagram" width="124" height="42" aria-hidden="true"></canvas><small>${tr('rowExample')}</small></button>
-          <button type="button" data-action="column"><span>${tr('colMajor')}</span><canvas id="column-diagram" width="124" height="42" aria-hidden="true"></canvas><small>${tr('colExample')}</small></button>
+          <button type="button" data-action="row"><span>${tr('rowMajor')}</span><canvas id="row-diagram" width="124" height="42" aria-hidden="true"></canvas><small>${tr('rowExample', examples('row'))}</small></button>
+          <button type="button" data-action="column"><span>${tr('colMajor')}</span><canvas id="column-diagram" width="124" height="42" aria-hidden="true"></canvas><small>${tr('colExample', examples('column'))}</small></button>
         </div>
         <div class="dialog-actions">${actionButton(tr('home'), 'menu')}</div>`);
       drawPathDiagram($('row-diagram'), 'row');
@@ -1172,7 +1271,7 @@
       if (modal || game.screen !== 'play') return;
       showDialog('pause', `
         <h2 id="dialog-title">${tr('paused')}</h2>
-        <div class="dialog-actions">${actionButton(tr('resume'), 'resume', true)}${actionButton(tr('restart'), 'restart')}${actionButton(tr('home'), 'menu')}</div>`);
+        <div class="dialog-actions">${actionButton(tr('resume'), 'resume', true)}${actionButton(tr('soundSettings'), 'audio')}${actionButton(tr('restart'), 'restart')}${actionButton(tr('home'), 'menu')}</div>`);
     }
 
     function finishGame(won, reason) {
@@ -1206,15 +1305,17 @@
       refreshMetrics();
       drawGraph();
       window.scrollTo(0, 0);
-      arena.focus({ preventScroll: true });
-      if (game.mode === 'locality') showPaths();
+      (layout === 'rotate' ? $('rotate-back') : arena).focus({ preventScroll: true });
+      if (game.mode === 'locality' && layout !== 'rotate') showPaths();
     }
 
     function goToMenu(focusStart = true) {
       closeDialog();
       game = makeGame(true);
+      leaveFullScreen();
       syncScreen();
       refreshMenu();
+      window.scrollTo(0, 0);
       if (focusStart) $('start').focus({ preventScroll: true });
     }
 
@@ -1229,18 +1330,77 @@
 
     function syncViewport() {
       const touch = hasTouchControls();
-      const zoomed = game.screen !== 'menu' && portraitWindow.matches;
-      const portraitWidth = innerHeight < 670 ? 344 : innerHeight <= 740 ? 312 : 276;
-      const width = zoomed ? portraitWidth : worldWidth;
-      $('game').dataset.touch = touch;
-      $('touch-controls').hidden = !touch || game.screen !== 'play';
-      $('room-strip').hidden = !zoomed;
+      const previousLayout = layout;
+      layout = game.screen === 'menu' || !touch ? 'desktop' : landscapeWindow.matches ? 'landscape' : 'rotate';
+      const landscape = layout === 'landscape';
+      const mobileGame = layout !== 'desktop';
+      const height = mobileGame ? landscapeHeight : worldHeight;
+      const root = $('game');
+      root.dataset.touch = touch;
+      root.dataset.layout = layout;
+      document.body.classList.toggle('mobile-game', mobileGame);
+      $('rotate-panel').hidden = layout !== 'rotate';
+      $('phone-request').hidden = !landscape;
+      $('phone-tools').hidden = !landscape;
+      $('phone-fullscreen').hidden = !landscape || !canFullScreen() || Boolean(fullscreenElement());
+      $('phone-status').hidden = !landscape;
+      $('touch-controls').hidden = !landscape || game.screen !== 'play';
+      changeText('hit-heading', tr(landscape ? 'hitShort' : 'hitRate'));
+      changeText('miss-heading', tr(landscape ? 'missShort' : 'missRate'));
       arena.setAttribute('aria-label', tr(touch ? 'arenaTouchLabel' : 'arenaLabel'));
-      if (arena.width !== width) {
-        arena.width = width;
+      if (arena.height !== height) {
+        arena.height = height;
+        scenery.height = height;
+        ground.bottom = height - 15;
+        game.player.y = Math.min(game.player.y, ground.bottom - 4);
         canvas.imageSmoothingEnabled = false;
-        stopPad();
+        paintScenery();
       }
+      if (landscape) alignPhoneControls();
+      if (previousLayout !== layout) {
+        clearControls();
+        if (previousLayout === 'rotate' && game.screen === 'play' && !modal) {
+          arena.focus({ preventScroll: true });
+          if (game.mode === 'locality' && !game.path) showPaths();
+        }
+      }
+    }
+
+    function alignPhoneControls() {
+      const scale = Math.min(arena.clientWidth / worldWidth, arena.clientHeight / arena.height);
+      arena.parentElement.style.setProperty('--map-side', `${(arena.clientWidth - worldWidth * scale) / 2}px`);
+      arena.parentElement.style.setProperty('--map-bottom', `${(arena.clientHeight - arena.height * scale) / 2}px`);
+    }
+
+    function fullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement;
+    }
+
+    function canFullScreen() {
+      const root = document.documentElement;
+      return Boolean(document.fullscreenEnabled && root.requestFullscreen ||
+        document.webkitFullscreenEnabled && root.webkitRequestFullscreen);
+    }
+
+    function enterFullScreen() {
+      if (!canFullScreen() || fullscreenElement()) return;
+      const root = document.documentElement;
+      try {
+        const activation = document.fullscreenEnabled && root.requestFullscreen
+          ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen();
+        Promise.resolve(activation).then(() => {
+          if (game.screen === 'menu') leaveFullScreen();
+          else if (fullscreenElement() === root) return screen.orientation?.lock?.('landscape');
+        }).catch(() => { /* The viewport layout still supports a physical rotation. */ });
+      } catch { /* Fullscreen may be blocked inside an embedded browser. */ }
+    }
+
+    function leaveFullScreen() {
+      if (fullscreenElement() !== document.documentElement) return;
+      try {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        Promise.resolve(exit?.call(document)).catch(() => {});
+      } catch { /* The browser can exit its own fullscreen presentation. */ }
     }
 
     function refreshMenu() {
@@ -1295,18 +1455,6 @@
 
     function refreshObjective() {
       const request = game.request;
-      const blockButton = $('touch-block');
-      const carrying = request?.phase === 'carry';
-      changeText('touch-block', tr(carrying ? 'put' : 'take'));
-      blockButton.disabled = !request;
-      $('touch-check').disabled = !request || carrying;
-      if (!$('room-strip').hidden) {
-        const room = game.player.x < dividers[0].x ? 'cpu' : game.player.x < dividers[1].x ? 'cache' : 'ram';
-        for (const node of $('room-strip').children) {
-          if (node.dataset.room === room) node.setAttribute('aria-current', 'location');
-          else node.removeAttribute('aria-current');
-        }
-      }
       let objective = '';
       let hint = '';
       let tone = '';
@@ -1337,20 +1485,57 @@
       changeText('prompt', hint);
       $('prompt').dataset.tone = tone;
       $('deadline').hidden = !request || game.screen !== 'play';
+      const remaining = request ? Math.max(0, request.due - game.t) : 0;
+      const seconds = tr('seconds', { count: Math.ceil(remaining) });
       if (request) {
-        const remaining = Math.max(0, request.due - game.t);
         $('request-time').value = remaining / request.duration;
-        changeText('request-seconds', tr('seconds', { count: Math.ceil(remaining) }));
+        changeText('request-seconds', seconds);
       }
+      if (layout === 'landscape') refreshPhoneHud(request, remaining, seconds, objective, hint, tone);
     }
 
-    $('start').addEventListener('click', startGame);
+    function refreshPhoneHud(request, remaining, seconds, objective, hint, tone) {
+      const carrying = request?.phase === 'carry';
+      const bank = request && bankAtPlayer();
+      const check = $('touch-check');
+      const pick = $('touch-pick');
+      const place = $('touch-place');
+      check.disabled = !request || carrying;
+      pick.disabled = !request || carrying;
+      place.disabled = !carrying;
+      check.toggleAttribute('data-ready', request?.phase === 'lookup' && atCache());
+      pick.toggleAttribute('data-ready', Boolean(bank && !carrying && request.base >= bank.low && request.base <= bank.high &&
+        (request.phase === 'ram' || cacheSlot(request.base) === -1)));
+      place.toggleAttribute('data-ready', carrying && atCache());
+      const address = request && game.blockSize === 1 ? tr('bubbleBlock', { block: digits(request.base) }) :
+        request ? tr('bubbleWord', { word: digits(request.address) }) : tr('bubbleIdle');
+      changeText('phone-address', address);
+      const detail = request && game.blockSize > 1 ? `${tr('blockAddress', { block: blockLabel(request.base) })} · ${seconds}` : request ? seconds : '';
+      changeText('phone-request-detail', detail);
+      $('phone-deadline').value = request ? remaining / request.duration : 0;
+      const context = game.note?.until > game.t || request && request.phase !== 'lookup';
+      changeText('phone-message', context ? hint : objective);
+      $('phone-status').dataset.tone = tone;
+    }
+
+    $('start').addEventListener('click', () => {
+      startGame();
+      if (layout !== 'desktop') enterFullScreen();
+    });
     $('help').addEventListener('click', showHelp);
     $('setup').addEventListener('click', setupDialog);
     $('pause').addEventListener('click', pauseGame);
+    bindPhoneButton('phone-pause', pauseGame);
+    $('phone-fullscreen').addEventListener('click', enterFullScreen);
+    $('rotate-back').addEventListener('click', () => goToMenu());
     $('audio-setup').addEventListener('click', showAudio);
-    $('touch-check').addEventListener('click', () => pressTouchAction(lookup));
-    $('touch-block').addEventListener('click', () => pressTouchAction(handleBlock));
+    bindPhoneButton('touch-check', () => pressTouchAction(lookup));
+    bindPhoneButton('touch-pick', () => {
+      if (game.request?.phase !== 'carry') pressTouchAction(handleBlock);
+    });
+    bindPhoneButton('touch-place', () => {
+      if (game.request?.phase === 'carry') pressTouchAction(handleBlock);
+    });
     $('languages').addEventListener('click', event => {
       const button = event.target.closest('[data-language]');
       if (!button || button.dataset.language === settings.locale) return;
@@ -1371,6 +1556,7 @@
     const dialogActions = {
       apply: applySetup, close: () => closeDialog(game.screen === 'play'), resume: () => closeDialog(true),
       'cancel-replace': () => closeDialog(true), menu: goToMenu, restart: startGame,
+      audio: showAudio,
       'toggle-music': () => toggleAudio('music'), 'toggle-effects': () => toggleAudio('effects'),
       row: () => choosePath('row'), column: () => choosePath('column')
     };
@@ -1388,20 +1574,35 @@
       else closeDialog(game.screen === 'play');
     });
 
+    function bindPhoneButton(id, action) {
+      const button = $(id);
+      let lastTouch = -Infinity;
+      // Touch-down handles the second thumb even while the joystick owns the
+      // primary pointer. Mouse and accessible activation still use click.
+      button.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'touch' || button.disabled) return;
+        lastTouch = performance.now();
+        event.preventDefault();
+        action();
+      });
+      button.addEventListener('click', event => {
+        if (event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents ||
+          event.detail > 0 && performance.now() - lastTouch < 450) return;
+        action();
+      });
+    }
+
     function pressTouchAction(action) {
-      if (modal || game.screen !== 'play') return;
+      if (modal || game.screen !== 'play' || layout !== 'landscape') return;
       unlockAudio();
       action();
       if (!modal) arena.focus({ preventScroll: true });
     }
 
-    function setPadVector(x, y) {
-      if (touchMove.x === x && touchMove.y === y) return;
+    function setPadVector(x, y, travel = 0) {
       Object.assign(touchMove, { x, y });
-      for (const button of padButtons) {
-        const [dx, dy] = movement[button.dataset.direction];
-        button.toggleAttribute('data-active', dx ? dx === x : dy === y);
-      }
+      movePad.style.setProperty('--pad-x', `${Math.round(x * travel)}px`);
+      movePad.style.setProperty('--pad-y', `${Math.round(y * travel)}px`);
     }
 
     function steerPad(event) {
@@ -1410,15 +1611,20 @@
       const x = event.clientX - bounds.left - bounds.width / 2;
       const y = event.clientY - bounds.top - bounds.height / 2;
       const distance = Math.hypot(x, y);
-      if (distance < bounds.width * .14) setPadVector(0, 0);
-      else setPadVector(Math.abs(x) > distance * .38 ? Math.sign(x) : 0,
-        Math.abs(y) > distance * .38 ? Math.sign(y) : 0);
+      const deadZone = bounds.width * .13;
+      if (distance <= deadZone) {
+        setPadVector(0, 0);
+        return;
+      }
+      const strength = Math.min(1, (distance - deadZone) / (bounds.width * .37 - deadZone));
+      setPadVector(x / distance * strength, y / distance * strength, bounds.width * .3);
     }
 
     function stopPad() {
       const pointer = touchMove.pointer;
       touchMove.pointer = null;
       setPadVector(0, 0);
+      movePad.removeAttribute('data-held');
       if (pointer !== null && movePad.hasPointerCapture(pointer)) movePad.releasePointerCapture(pointer);
     }
 
@@ -1428,9 +1634,10 @@
     }
 
     movePad.addEventListener('pointerdown', event => {
-      if (game.screen !== 'play' || modal || touchMove.pointer !== null || event.button !== 0) return;
+      if (game.screen !== 'play' || modal || layout !== 'landscape' || touchMove.pointer !== null || event.button !== 0) return;
       event.preventDefault();
       touchMove.pointer = event.pointerId;
+      movePad.setAttribute('data-held', '');
       movePad.setPointerCapture(event.pointerId);
       steerPad(event);
     });
@@ -1440,6 +1647,7 @@
     }
 
     window.addEventListener('keydown', event => {
+      if (layout === 'rotate' && !modal) return;
       if (event.code === 'KeyP' && !event.repeat && (modal === 'pause' || !modal && game.screen === 'play')) {
         event.preventDefault();
         pauseGame();
@@ -1462,7 +1670,11 @@
     window.addEventListener('keyup', event => keys.delete(event.code));
     window.addEventListener('blur', clearControls);
     window.addEventListener('resize', syncViewport);
-    coarsePointer.addEventListener('change', syncViewport);
+    for (const query of [coarsePointer, narrowWindow, landscapeWindow]) {
+      if (query.addEventListener) query.addEventListener('change', syncViewport);
+      else query.addListener(syncViewport);
+    }
+    for (const event of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(event, syncViewport);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         clearControls();
@@ -1478,7 +1690,7 @@
     scenery.width = worldWidth;
     scenery.height = arena.height;
     canvas.imageSmoothingEnabled = false;
-    const graph = $('graph').getContext('2d');
+    const graphs = ['graph', 'phone-graph'].map(id => $(id).getContext('2d'));
     const colors = {
       outline: '#15202b', cream: '#f0dfc4', gold: '#deb27b', copper: '#ad7453',
       light: '#a0cfcc', moss: '#aace88', clay: '#eda28b', dark: '#101923',
@@ -1630,6 +1842,60 @@
       }
     }
 
+    function drawPhoneMarks() {
+      const cream = colors.cream;
+      const ink = '#283744';
+      const scan = $('check-mark').getContext('2d');
+      steppedBox(scan, 2, 4, 13, 13, '#a3bcb7', 2);
+      steppedBox(scan, 4, 6, 9, 9, ink, 1);
+      for (const pin of [5, 8, 11]) {
+        pixel(scan, cream, pin, 2, 1, 2);
+        pixel(scan, cream, 0, pin + 1, 2, 1);
+      }
+      steppedBox(scan, 8, 7, 12, 12, cream, 3);
+      steppedBox(scan, 10, 9, 8, 8, ink, 2);
+      pixel(scan, '#a0cfcc', 12, 10, 3, 1);
+      line(scan, cream, 17, 17, 22, 22, 3);
+
+      for (const [id, up] of [['lift-mark', true], ['lower-mark', false]]) {
+        const ctx = $(id).getContext('2d');
+        steppedBox(ctx, 4, 12, 16, 9, cream);
+        pixel(ctx, '#987653', 5, 14, 14, 6);
+        pixel(ctx, '#4b4b48', 10, 15, 4, 4);
+        pixel(ctx, '#c3a57b', 11, 16, 2, 2);
+        pixel(ctx, cream, 11, 4, 2, 7);
+        const tip = up ? 1 : 10;
+        const wing = up ? 6 : 5;
+        line(ctx, cream, 7, wing, 12, tip, 2);
+        line(ctx, cream, 12, tip, 17, wing, 2);
+        if (!up) pixel(ctx, '#9ab7b3', 2, 22, 20, 2);
+      }
+
+      const pause = $('phone-pause-icon').getContext('2d');
+      pixel(pause, cream, 3, 2, 3, 12);
+      pixel(pause, cream, 10, 2, 3, 12);
+      const expand = $('phone-expand-icon').getContext('2d');
+      for (const x of [1, 10]) {
+        for (const y of [1, 13]) pixel(expand, cream, x, y, 5, 2);
+      }
+      for (const x of [1, 13]) {
+        for (const y of [1, 10]) pixel(expand, cream, x, y, 2, 5);
+      }
+
+      const rotate = $('rotate-mark').getContext('2d');
+      steppedBox(rotate, 3, 3, 19, 33, '#6a8288', 3);
+      steppedBox(rotate, 6, 7, 13, 23, ink, 2);
+      pixel(rotate, '#b7c1ae', 11, 32, 3, 2);
+      steppedBox(rotate, 47, 13, 37, 22, colors.gold, 3);
+      steppedBox(rotate, 52, 16, 27, 16, ink, 2);
+      pixel(rotate, '#a0cfcc', 55, 19, 5, 10);
+      pixel(rotate, '#a0cfcc', 63, 19, 5, 10);
+      pixel(rotate, '#a0cfcc', 71, 19, 5, 10);
+      line(rotate, cream, 28, 11, 39, 21, 2);
+      line(rotate, cream, 34, 21, 39, 21, 2);
+      line(rotate, cream, 39, 16, 39, 21, 2);
+    }
+
     function drawRoomSign(ctx, center, label) {
       const width = label.length * 6 + 18;
       const x = center - Math.floor(width / 2);
@@ -1734,9 +2000,11 @@
 
     function paintScenery() {
       const ctx = scenery.getContext('2d', { alpha: false });
+      const extension = scenery.height - worldHeight;
+      const front = 191 + extension;
       pixel(ctx, '#111b24', 0, 0, scenery.width, scenery.height);
-      pixel(ctx, '#343e4a', 7, 19, 506, 177);
-      for (let row = 0; row < 13; row++) {
+      pixel(ctx, '#343e4a', 7, 19, 506, 177 + extension);
+      for (let row = 0; 16 + row * 14 < front; row++) {
         for (let col = 0; col < 36; col++) {
           const x = 8 + col * 14;
           const y = 16 + row * 14;
@@ -1753,21 +2021,21 @@
         pixel(ctx, colors.wallTop, x, 3, 19, 5);
         pixel(ctx, colors.wallLight, x + 1, 3, 17, 1);
         pixel(ctx, '#62636b', x, 8, 19, 3);
-        pixel(ctx, '#43505d', x, 191, 19, 10);
-        pixel(ctx, colors.wallTop, x + 1, 191, 18, 3);
-        pixel(ctx, '#5c626c', x + 1, 194, 18, 2);
-        pixel(ctx, '#25313d', x + 1, 199, 18, 2);
+        pixel(ctx, '#43505d', x, front, 19, 10);
+        pixel(ctx, colors.wallTop, x + 1, front, 18, 3);
+        pixel(ctx, '#5c626c', x + 1, front + 3, 18, 2);
+        pixel(ctx, '#25313d', x + 1, front + 8, 18, 2);
       }
       for (const edge of [3, 510]) {
-        pixel(ctx, '#1b2833', edge, 8, 7, 185);
-        for (let row = 0; row < 10; row++) {
-          pixel(ctx, '#797980', edge + 1, 9 + row * 18, 4, 17);
-          pixel(ctx, '#9a918a', edge + 1, 9 + row * 18, 1, 15);
+        pixel(ctx, '#1b2833', edge, 8, 7, 185 + extension);
+        for (let y = 9; y < front; y += 18) {
+          pixel(ctx, '#797980', edge + 1, y, 4, Math.min(17, front - y));
+          pixel(ctx, '#9a918a', edge + 1, y, 1, Math.min(15, front - y));
         }
       }
       for (const x of [22, 114, 160, 305, 351, 480]) lamp(ctx, x, 16, 12);
-      for (const x of [39, 121, 175, 289, 352, 478]) lamp(ctx, x, 194, 13);
-      for (const x of [24, 99, 351, 488]) vent(ctx, x, 175);
+      for (const x of [39, 121, 175, 289, 352, 478]) lamp(ctx, x, front + 3, 13);
+      for (const x of [24, 99, 351, 488]) vent(ctx, x, front - 16);
       for (const box of dividers) divider(ctx, box);
       drawRoomSign(ctx, 73, tr('cpuSign'));
       drawRoomSign(ctx, 239, tr('cacheSign'));
@@ -1796,7 +2064,8 @@
         const locked = index >= game.cache.length;
         const flash = game.slotFlash?.index === index && (game.slotFlash.from ?? 0) <= time && game.slotFlash.until > time;
         const preview = game.screen === 'menu' && block?.base === previewBase;
-        const conflict = game.request && game.boss?.affected.includes(index);
+        const swap = game.boss?.swap;
+        const conflict = swap?.index === index && time - swap.at < .95;
         let rim = block ? '#748780' : '#4c6067';
         if (locked) rim = '#3e5056';
         if (flash || preview) rim = '#9eba7e';
@@ -2077,12 +2346,12 @@
       if (!boss) return;
       const age = Math.max(0, time - boss.since);
       const motion = !reduceMotion.matches;
-      const attackAge = time - boss.attackAt;
-      const strike = motion && attackAge >= 0 && attackAge < .74 ? Math.sin(attackAge / .74 * Math.PI) : 0;
+      const attackAge = time - Math.max(boss.attackAt, boss.swap?.at ?? -Infinity);
+      const strike = motion && attackAge >= 0 && attackAge < .54 ? Math.sin(attackAge / .54 * Math.PI) : 0;
       const reacting = boss.reaction && time - boss.reaction.at < .62;
       const hurt = reacting && boss.reaction.hit;
       const grinning = reacting && !boss.reaction.hit;
-      const x = 303 + (motion ? 22 * Math.sin(age * 1.18) : 0) + strike * (boss.attack === 'CONFLICT' ? -22 : 16);
+      const x = 303 + (motion ? 22 * Math.sin(age * 1.65) : 0) + strike * (boss.attack === 'CONFLICT' ? -26 : 19);
       const y = 43 + (motion ? 6 * Math.sin(age * 2.3) : 0) + strike * (boss.attack === 'CONFLICT' ? 10 : -7);
       const breath = motion ? Math.round(Math.sin(age * 6) + strike * 2) : 0;
       const bulge = breath + (grinning ? 1 : 0) - (hurt ? 2 : 0);
@@ -2091,6 +2360,11 @@
       shadow(ctx, x, y + 17, 16);
       ctx.save();
       ctx.translate(Math.round(x), Math.round(y));
+      if (strike > .15) {
+        pixel(ctx, '#a48494', -26 - strike * 10, -4, 6, 2);
+        pixel(ctx, '#705b78', -32 - strike * 12, 2, 7, 2);
+        pixel(ctx, '#907287', -24 - strike * 5, 7, 5, 1);
+      }
 
       // Eight segmented tendrils curl out of phase as the body pulses.
       for (let index = 0; index < 8; index++) {
@@ -2152,7 +2426,7 @@
       if (request && game.blockSize > 1) letters(ctx, tr('bubbleRange', { block: blockLabel(request.base) }), x + w / 2, y + bob + 16, '#43534f', 1, 'center');
     }
 
-    function drawEffects(ctx, time, cameraLeft) {
+    function drawEffects(ctx, time) {
       for (const particle of game.particles) {
         ctx.globalAlpha = Math.max(0, Math.min(1, (particle.end - time) / particle.life * 2));
         pixel(ctx, particle.color, particle.x, particle.y, particle.size, particle.size);
@@ -2162,7 +2436,7 @@
       if (!effect || effect.until <= time) return;
       const y = 181 - (reduceMotion.matches ? 0 : Math.round(Math.min(8, (time - effect.began) * 9)));
       const color = effect.tone === 'hit' ? colors.moss : effect.tone === 'miss' ? colors.clay : colors.light;
-      const center = arena.width === worldWidth ? 239 : cameraLeft + arena.width / 2;
+      const center = 239;
       letters(ctx, effect.label, center + 1, y + 1, '#23323a', 1, 'center');
       letters(ctx, effect.label, center, y, color, 1, 'center');
       if (effect.tone === 'hit' && game.combo > 1) letters(ctx, tr('comboFlash', { count: game.combo }), center, y + 9, colors.cream, 1, 'center');
@@ -2175,8 +2449,6 @@
         pixel(canvas, colors.dark, 0, 0, arena.width, arena.height);
         canvas.translate(Math.round(Math.sin(time * 103) * shake * 3), Math.round(Math.cos(time * 68) * shake * 2));
       }
-      const cameraLeft = Math.min(worldWidth - arena.width, Math.max(0, Math.round(game.player.x - arena.width / 2)));
-      canvas.translate(-cameraLeft, 0);
       canvas.drawImage(scenery, 0, 0);
       drawSlots(canvas, time);
       if (game.screen === 'menu') {
@@ -2186,26 +2458,29 @@
         return;
       }
       if (game.request && game.request.phase !== 'carry') {
-        const bank = bankAtPlayer();
+        const bank = layout === 'landscape' && game.request.phase === 'ram'
+          ? banks.find(entry => game.request.base >= entry.low && game.request.base <= entry.high) : bankAtPlayer();
         if (bank) outlineBox(canvas, bank.x - 1, bank.y - 1, bank.w + 2, bank.h + 4, '#bca177');
       }
       drawBoss(canvas, time);
       drawCpu(canvas, time);
       drawKeeper(canvas, time);
       drawDelivery(canvas, time);
-      drawBubble(canvas, game.request, time);
-      drawEffects(canvas, time, cameraLeft);
+      if (layout === 'desktop') drawBubble(canvas, game.request, time);
+      drawEffects(canvas, time);
       canvas.restore();
     }
 
     function drawGraph() {
-      pixel(graph, '#14202a', 0, 0, 112, 25);
-      for (const y of [3, 12, 23]) pixel(graph, '#384a53', 2, y, 108, 1);
-      const offset = 107 - game.history.length * 4;
-      game.history.forEach((hit, index) => {
-        const height = hit ? hitTime + 1 : hitTime + missPenalty - 1;
-        pixel(graph, hit ? '#aace88' : '#d99079', offset + index * 4, 23 - height, 3, height);
-      });
+      for (const graph of graphs) {
+        pixel(graph, '#14202a', 0, 0, 112, 25);
+        for (const y of [3, 12, 23]) pixel(graph, '#384a53', 2, y, 108, 1);
+        const offset = 107 - game.history.length * 4;
+        game.history.forEach((hit, index) => {
+          const height = hit ? hitTime + 1 : hitTime + missPenalty - 1;
+          pixel(graph, hit ? '#aace88' : '#d99079', offset + index * 4, 23 - height, 3, height);
+        });
+      }
     }
 
     function drawPathDiagram(element, path) {
@@ -2238,11 +2513,11 @@
       const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .055) : 0;
       lastFrame = now;
       if (game.screen === 'menu') idleTime += dt;
-      if (game.screen === 'play' && !modal && !document.hidden) update(dt);
+      if (game.screen === 'play' && layout !== 'rotate' && !modal && !document.hidden) update(dt);
       if (game.screen === 'ended') epilogue += dt;
       else epilogue = 0;
       const artTime = game.screen === 'menu' ? idleTime : game.t + epilogue;
-      drawArena(artTime);
+      if (layout !== 'rotate') drawArena(artTime);
       scheduleMusic();
       if (now - lastHud > 100) {
         refreshMetrics();
@@ -2252,6 +2527,7 @@
     }
 
     drawInterfaceMarks();
+    drawPhoneMarks();
     paintLanguage();
     goToMenu(false);
     requestAnimationFrame(frame);
