@@ -1,0 +1,2260 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+  <title>Кэшке саяхат · Процессорды құтқар</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #101820;
+      --panel: #192631;
+      --deep: #121d27;
+      --line: #43525d;
+      --paper: #f3e7d3;
+      --quiet: #b4bec4;
+      --gold: #e6b86e;
+      --sage: #aace88;
+      --clay: #eda28b;
+      --teal: #a0cfcc;
+      font: 1rem/1.4 system-ui, sans-serif;
+      color: var(--paper);
+      background: var(--ink);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    body, button, select { -webkit-tap-highlight-color: transparent; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    .shell { width: min(91rem, 100%); margin: auto; padding: .65rem clamp(.6rem, 2vw, 1.25rem) 1rem; }
+    .masthead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .75rem; margin-bottom: .65rem; }
+    .brand { text-align: center; }
+    .brand canvas { display: block; width: clamp(12rem, 27vw, 24rem); height: auto; margin: auto; }
+    .brand p { letter-spacing: .21em; color: #d6c8b3; font: 700 .875rem/1.2 Consolas, monospace; margin-top: .22rem; }
+    .traces { width: min(100%, 12rem); height: auto; opacity: .86; }
+    .tools { display: flex; gap: .4rem; justify-content: flex-end; flex-wrap: wrap; }
+    .languages { display: flex; gap: .2rem; }
+    .icon-button, .play-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+    .icon-button canvas { width: .9rem; height: .9rem; }
+    .languages button[aria-pressed="true"], .audio-toggle[aria-pressed="true"] { color: var(--gold); border-color: #b69766; background: #3a332a; }
+    button, select {
+      color: var(--paper); font: 700 .875rem/1.2 Consolas, monospace; cursor: pointer;
+      border: 1px solid #56666e; border-radius: .2rem; background: #24323e;
+      min-height: 2.35rem; padding: .48rem .72rem;
+    }
+    button:hover, select:hover { background: #30414d; border-color: #84959a; }
+    button:active { transform: translateY(1px); }
+    button:focus-visible, select:focus-visible, canvas:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    button:disabled, select:disabled { opacity: .55; cursor: default; }
+    .tools button { font-size: .78rem; min-height: 2rem; padding: .35rem .55rem; }
+    .primary { background: #ddad64; border-color: #f0cb8d; color: #211b16; box-shadow: 0 2px 0 #94663b; }
+    .primary:hover { background: #edc27f; border-color: #f7dab1; }
+    .metrics { display: grid; grid-template-columns: repeat(6, 1fr); margin-bottom: .55rem; border: 1px solid var(--line); background: var(--deep); }
+    .metrics > div { min-width: 0; display: grid; justify-items: center; align-content: center; padding: .35rem .25rem .43rem; }
+    .metrics > div + div { border-left: 1px solid var(--line); }
+    .metrics dt { color: #c2cbd0; font: 700 .875rem/1.15 Consolas, monospace; }
+    .metrics dd { display: flex; align-items: center; gap: .3rem; font: 700 clamp(1rem, 2.5vw, 1.9rem)/1 Consolas, monospace; margin-top: .2rem; white-space: nowrap; min-height: 1em; }
+    .metrics small { font-size: .56em; }
+    .gold { color: var(--gold); } .hit { color: var(--sage); } .miss { color: var(--clay); } .amat { color: var(--teal); }
+    .energy { display: flex; align-items: center; gap: .23rem; }
+    .energy i { display: block; width: clamp(.4rem, 1.25vw, .85rem); aspect-ratio: 1; box-shadow: inset 0 0 0 1px #68747c; background: #2c3945; }
+    .energy .lit { background: #ddb26e; box-shadow: inset 0 0 0 1px #efc88b, inset 0 -3px 0 #ad7946; }
+    .stage { position: relative; background: #101820; border: 1px solid #5a646b; }
+    canvas { image-rendering: pixelated; }
+    #arena { display: block; width: 100%; height: auto; }
+    .shell[data-screen="menu"] .stage { overflow: hidden; min-height: clamp(18rem, min(32vw, 58dvh), 28rem); }
+    .shell[data-screen="menu"] #arena { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 65% 86%; }
+    .welcome { position: relative; display: flex; align-items: center; min-height: inherit; padding: clamp(1rem, 4vw, 3.25rem); background: linear-gradient(90deg, #101b24 0%, #101b24ee 27%, #101b24ad 43%, #101b2433 65%, transparent 80%); }
+    .welcome-copy { width: min(27rem, 58%); }
+    .welcome h2 { color: var(--paper); font: 800 clamp(2rem, 4.5vw, 4rem)/1.06 Consolas, monospace; letter-spacing: -.065em; text-wrap: balance; }
+    .welcome p { color: #d5dee0; margin-top: .7rem; max-width: 28ch; text-wrap: pretty; }
+    .play-button { margin-top: 1.1rem; min-height: 3.05rem; padding: .55rem 1rem; font-size: 1rem; }
+    .play-button canvas { width: 1.05rem; height: 1.05rem; }
+    .action { display: flex; align-items: center; justify-content: space-between; gap: .35rem 1rem; flex-wrap: wrap; background: #202d38; border: 1px solid var(--line); border-top: 0; padding: .46rem .74rem; min-height: 2.25rem; }
+    #objective { color: var(--paper); font-size: .875rem; }
+    #prompt { color: #bdd5d2; font: 700 .875rem/1.2 Consolas, monospace; }
+    #prompt[data-tone="hit"] { color: var(--sage); } #prompt[data-tone="miss"] { color: var(--clay); }
+    .deadline { display: flex; align-items: center; gap: .45rem; color: #d4dce0; font: .8125rem Consolas, monospace; white-space: nowrap; }
+    progress { width: 4.5rem; height: .45rem; accent-color: var(--teal); }
+    .room-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: .28rem; margin-bottom: .3rem; }
+    .room-strip span { text-align: center; padding: .22rem .12rem; color: var(--quiet); background: var(--deep); border: 1px solid var(--line); font: 700 .78rem/1.2 Consolas, monospace; }
+    .room-strip [aria-current] { color: var(--gold); background: #302c27; border-color: #a2845e; }
+    .touch-controls { display: flex; justify-content: space-between; align-items: center; gap: .65rem 1rem; padding: .55rem .7rem; border: 1px solid var(--line); border-top: 0; background: #192631; }
+    .move-pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: .14rem; width: 9.2rem; aspect-ratio: 1; flex: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .move-pad button { min-height: 0; padding: 0; font-size: 1.42rem; touch-action: none; }
+    .move-pad button[data-direction='ArrowUp'] { grid-area: 1 / 2; }
+    .move-pad button[data-direction='ArrowLeft'] { grid-area: 2 / 1; }
+    .move-pad button[data-direction='ArrowRight'] { grid-area: 2 / 3; }
+    .move-pad button[data-direction='ArrowDown'] { grid-area: 3 / 2; }
+    .move-pad button[data-active] { color: var(--gold); border-color: #b69766; background: #3a332a; }
+    .pad-center { grid-area: 2 / 2; border: 1px solid #33434f; border-radius: .2rem; background: #14202a; }
+    .touch-actions { display: grid; gap: .46rem; flex: 1; max-width: 12rem; }
+    .touch-actions button { min-height: 3rem; touch-action: manipulation; }
+    .shell[data-touch='true'] .controls { display: none; }
+    .shell[data-touch='true'] .tools button { min-height: 2.75rem; }
+    .shell[data-touch='true'] #pause kbd { display: none; }
+    .dock { display: flex; justify-content: space-between; align-items: center; gap: .55rem 1.2rem; padding: .6rem .7rem 0; flex-wrap: wrap; }
+    .start-menu { padding: .85rem 0 0; }
+    .mode-header { display: flex; justify-content: space-between; align-items: center; gap: .45rem 1rem; flex-wrap: wrap; margin-bottom: .55rem; }
+    .mode-header h2 { font: 800 clamp(1.1rem, 2.5vw, 1.4rem)/1.2 Consolas, monospace; }
+    .menu-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+    .menu-actions button { min-height: 2rem; padding: .35rem .55rem; }
+    .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .55rem; }
+    .mode-card { min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .65rem; padding: .75rem; text-align: left; background: #1a2832; }
+    .mode-card[aria-pressed="true"] { border-color: #d3ac73; background: #2c312f; box-shadow: inset 3px 0 0 #be965e; }
+    .mode-card canvas { width: 2.05rem; height: 2.05rem; }
+    .mode-card strong { display: block; font: 800 1rem/1.2 Consolas, monospace; margin: 0 0 .25rem; }
+    .mode-card small { display: block; color: #c6d0d3; font: .875rem/1.32 system-ui, sans-serif; }
+    #selected { margin: .45rem 0 0; }
+    #selected { color: var(--quiet); font: 700 .875rem/1.3 Consolas, monospace; }
+    .telemetry { display: grid; grid-template-columns: auto minmax(5rem, 12rem) auto; align-items: center; gap: .65rem; }
+    .graph-label, .controls, .counts { font: 700 .8125rem/1.3 Consolas, monospace; }
+    .graph-label small { display: block; color: var(--quiet); font-size: .75rem; font-weight: 400; }
+    #graph { width: 100%; height: 1.9rem; background: var(--deep); }
+    .counts { display: flex; align-items: center; gap: .6rem; white-space: nowrap; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; color: #c2cbd0; }
+    kbd { display: inline-block; font: inherit; color: var(--paper); border: 1px solid #61727b; background: #192631; padding: .05rem .24rem; border-radius: .15rem; }
+    dialog { background: #192631; color: var(--paper); border: 1px solid #66747b; border-top: 3px solid #b79260; border-radius: .25rem; width: min(36rem, calc(100% - 1.5rem)); padding: clamp(.9rem, 3vw, 1.45rem); max-height: calc(100% - 1.5rem); box-shadow: 0 .9rem 3rem #070a10b3; }
+    dialog::backdrop { background: #0a1018b8; }
+    dialog h2 { font: 800 clamp(1.3rem, 4vw, 1.75rem)/1.2 Consolas, monospace; color: var(--gold); margin-bottom: .6rem; }
+    dialog h3 { font: 700 1rem Consolas, monospace; margin: .9rem 0 .25rem; color: var(--teal); }
+    dialog p + p { margin-top: .6rem; }
+    dialog p, .field-note { color: #d3dce0; }
+    .dialog-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin: .8rem 0; }
+    .setup-grid label { display: grid; gap: .28rem; min-width: 0; color: #d8e1e4; font-size: .9rem; }
+    .field-note { font-size: .875rem; }
+    .path-options, .eviction-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .8rem; }
+    .path-options button { display: grid; text-align: left; gap: .45rem; padding: .65rem; }
+    .path-options canvas { width: 100%; height: auto; background: #121d27; }
+    .path-options small, .eviction-grid small { color: #c5cfd1; font-size: .78rem; }
+    .eviction-grid { grid-template-columns: repeat(4, 1fr); }
+    .eviction-grid button { display: grid; justify-items: center; gap: .3rem; padding-inline: .25rem; }
+    .eviction-grid button[data-hint="true"] { outline: 1px solid var(--gold); }
+    .dialog-note { min-height: 1.3em; color: var(--gold); margin-top: .55rem; font-size: .875rem; }
+    .audio-channel { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .55rem .75rem; padding: .7rem; margin-top: .65rem; border: 1px solid var(--line); background: var(--deep); }
+    .audio-channel label { font: 700 1rem Consolas, monospace; }
+    .audio-channel input { width: 100%; min-width: 0; accent-color: var(--gold); }
+    .audio-channel output { text-align: right; color: var(--teal); font: 700 .875rem Consolas, monospace; }
+    .final-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .8rem; }
+    .final-stats div { padding: .5rem .6rem; background: #121d27; border-left: 2px solid #56666e; }
+    .final-stats dt { color: var(--quiet); font: .825rem Consolas, monospace; }
+    .final-stats dd { font: 700 1.15rem Consolas, monospace; margin-top: .12rem; }
+    .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    @media (min-width: 900px) and (max-height: 820px) {
+      .shell { width: min(100%, max(54rem, calc((100dvh - 17.3rem) * 2.54 + 2.5rem))); }
+      .shell[data-screen="menu"] { width: min(91rem, 100%); }
+    }
+    @media (max-width: 700px) {
+      .shell { padding-inline: .45rem; }
+      .masthead { grid-template-columns: 1fr auto; }
+      .traces { display: none; }
+      .brand { text-align: left; }
+      .brand canvas { margin-left: 0; }
+      .brand p { letter-spacing: .12em; }
+      .mode-grid { grid-template-columns: 1fr; }
+      .welcome-copy { width: min(22rem, 72%); }
+      .welcome { background: linear-gradient(90deg, #101b24 0%, #101b24eb 32%, #101b249c 60%, #101b2429); }
+      .shell[data-screen="menu"] #arena { object-position: 83% 86%; }
+      .metrics { grid-template-columns: repeat(3, 1fr); }
+      .metrics > div:nth-child(n+4) { border-top: 1px solid var(--line); }
+      .metrics > div:nth-child(4) { border-left: 0; }
+      .dock, .action { padding-inline: .45rem; }
+      .controls { gap: .35rem .5rem; }
+    }
+    @media (max-width: 400px) {
+      .setup-grid, .path-options { grid-template-columns: 1fr; }
+      .brand canvas { width: 10rem; }
+      .tools .icon-button span { display: none; }
+    }
+    @media (orientation: portrait) and (max-width: 700px) and (max-height: 740px) {
+      .shell[data-touch='true']:not([data-screen='menu']) { padding-top: .35rem; }
+      .shell[data-touch='true']:not([data-screen='menu']) .masthead { margin-bottom: .35rem; }
+      .shell[data-touch='true']:not([data-screen='menu']) .brand p { display: none; }
+      .shell[data-touch='true']:not([data-screen='menu']) .metrics > div { padding: .25rem .2rem; }
+      .shell[data-touch='true']:not([data-screen='menu']) .metrics dt { font-size: .77rem; }
+      .shell[data-touch='true']:not([data-screen='menu']) .action { padding-block: .3rem; }
+      .shell[data-touch='true']:not([data-screen='menu']) #prompt { font-size: .8125rem; }
+      .touch-controls { padding: .4rem .55rem; }
+      .move-pad { width: 8.55rem; }
+      .touch-actions button { min-height: 2.75rem; }
+    }
+    @media (orientation: landscape) and (max-height: 500px) {
+      .shell[data-touch='true']:not([data-screen='menu']) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(9rem, 23vw, 12rem);
+        gap: .25rem .45rem;
+        width: min(100%, max(32rem, calc((100dvh - 10.75rem) * 2.54 + 12rem)));
+        padding: .25rem .4rem .45rem;
+      }
+      .shell[data-touch='true']:not([data-screen='menu']) .masthead,
+      .shell[data-touch='true']:not([data-screen='menu']) .metrics { grid-column: 1 / -1; margin-bottom: 0; }
+      .shell[data-touch='true']:not([data-screen='menu']) .metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .shell[data-touch='true']:not([data-screen='menu']) .metrics > div { border-top: 0; }
+      .shell[data-touch='true']:not([data-screen='menu']) .metrics > div + div { border-left: 1px solid var(--line); }
+      .shell[data-touch='true']:not([data-screen='menu']) .brand canvas { width: 10rem; }
+      .shell[data-touch='true']:not([data-screen='menu']) .brand p { font-size: .7rem; }
+      .shell[data-touch='true']:not([data-screen='menu']) .metrics dt { font-size: .72rem; }
+      .shell[data-touch='true']:not([data-screen='menu']) .metrics dd { font-size: 1.08rem; }
+      .shell[data-touch='true']:not([data-screen='menu']) .stage { grid-area: 3 / 1; align-self: start; }
+      .shell[data-touch='true']:not([data-screen='menu']) #action { grid-area: 4 / 1; border-top: 1px solid var(--line); }
+      .shell[data-touch='true']:not([data-screen='menu']) #play-dock { grid-area: 5 / 1; padding: .2rem 0 0; }
+      .touch-controls { grid-area: 3 / 2 / span 3; align-self: start; flex-direction: column; justify-content: center; gap: .45rem; padding: .35rem; border-top: 1px solid var(--line); }
+      .move-pad { width: 8.6rem; }
+      .touch-actions { display: flex; flex: none; width: 100%; max-width: none; gap: .35rem; }
+      .touch-actions button { flex: 1; min-width: 0; min-height: 2.75rem; padding-inline: .18rem; font-size: .78rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
+  </style>
+</head>
+<body>
+  <main id="game" class="shell" data-screen="menu" aria-labelledby="game-title">
+    <header class="masthead">
+      <canvas id="traces" class="traces" width="128" height="34" aria-hidden="true"></canvas>
+      <div class="brand">
+        <h1 id="game-title" class="sr" data-copy="title">Кэшке саяхат</h1>
+        <canvas id="title-art" width="80" height="12" aria-hidden="true"></canvas>
+        <p data-copy="subtitle">Процессорды құтқар</p>
+      </div>
+      <div class="tools">
+        <div id="languages" class="languages" role="group" aria-label="Тіл" data-label="language">
+          <button type="button" data-language="kk" aria-pressed="true" lang="kk" aria-label="Қазақша">ҚАЗ</button>
+          <button type="button" data-language="en" aria-pressed="false" lang="en" aria-label="English">EN</button>
+        </div>
+        <button id="audio-setup" class="icon-button" type="button" aria-haspopup="dialog" data-label="settings"><canvas id="gear-mark" width="16" height="16" aria-hidden="true"></canvas><span data-copy="settings">Баптаулар</span></button>
+        <button id="pause" type="button" hidden><span data-copy="pause">Үзіліс</span> <kbd>P</kbd></button>
+      </div>
+    </header>
+
+    <dl id="metrics" class="metrics" aria-label="Ойын көрсеткіштері" data-label="metrics" hidden>
+      <div><dt data-copy="score">Ұпай</dt><dd id="score" class="gold">0</dd></div>
+      <div><dt data-copy="time">Уақыт</dt><dd id="time">00:00</dd></div>
+      <div><dt data-copy="energy">Қуат</dt><dd><span id="energy" class="energy" role="img"></span></dd></div>
+      <div><dt data-copy="hitRate">Табылу үлесі</dt><dd id="hit-rate" class="hit">0%</dd></div>
+      <div><dt data-copy="missRate">Табылмау үлесі</dt><dd id="miss-rate" class="miss">0%</dd></div>
+      <div><dt>AMAT</dt><dd class="amat"><span id="amat">2.0</span><small data-copy="cycles">цикл</small></dd></div>
+    </dl>
+
+    <div id="room-strip" class="room-strip" role="group" data-label="roomLabel" hidden>
+      <span data-room="cpu" data-copy="cpuSign">Процессор</span><span data-room="cache" data-copy="cacheSign">Кэш</span><span data-room="ram" data-copy="ramSign">Жедел жад</span>
+    </div>
+    <section class="stage" aria-label="Процессор, кэш және жедел жад" data-label="stage">
+      <canvas id="arena" width="520" height="205" tabindex="-1" aria-describedby="objective prompt" data-label="arenaLabel">
+        <span data-copy="canvasRequired">Ойынға Canvas қолдайтын браузер керек.</span>
+      </canvas>
+      <div id="welcome" class="welcome">
+        <div class="welcome-copy">
+          <h2 data-copy="welcome">Қош келдің!</h2>
+          <p data-copy="welcomeText">Процессор сұраған блоктарды тауып, жад қоймасын ретте.</p>
+          <button id="start" class="primary play-button" type="button"><canvas id="play-mark" width="13" height="13" aria-hidden="true"></canvas><span data-copy="start">Ойынды бастау</span></button>
+        </div>
+      </div>
+    </section>
+    <section id="action" class="action" aria-label="Ағымдағы тапсырма" data-label="currentObjective" hidden>
+      <p id="objective"></p>
+      <p id="prompt" aria-live="polite"></p>
+      <label id="deadline" class="deadline" hidden><span data-copy="request">Сұрау</span> <progress id="request-time" max="1" value="1"></progress><span id="request-seconds"></span></label>
+    </section>
+    <section id="touch-controls" class="touch-controls" data-label="touchControls" hidden>
+      <div id="move-pad" class="move-pad" role="group" data-label="move">
+        <button type="button" tabindex="-1" data-direction="ArrowUp" data-label="up">↑</button>
+        <button type="button" tabindex="-1" data-direction="ArrowLeft" data-label="left">←</button>
+        <span class="pad-center" aria-hidden="true"></span>
+        <button type="button" tabindex="-1" data-direction="ArrowRight" data-label="right">→</button>
+        <button type="button" tabindex="-1" data-direction="ArrowDown" data-label="down">↓</button>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-check" type="button" data-copy="check">Тексеру</button>
+        <button id="touch-block" class="primary" type="button" data-copy="take">Блокты алу</button>
+      </div>
+    </section>
+
+    <section id="menu" class="start-menu" aria-label="Басты бет" data-label="home">
+      <div class="mode-header">
+        <h2 data-copy="chooseMode">Ойын режимін таңда</h2>
+        <div class="menu-actions">
+          <button id="help" type="button" data-copy="howToPlay">Ойын ережесі</button>
+          <button id="setup" type="button" data-copy="cacheSettings">Кэш баптауы</button>
+        </div>
+      </div>
+      <div id="modes" class="mode-grid" role="group" data-label="modes">
+        <button class="mode-card" type="button" data-mode="keeper" aria-pressed="true"><canvas width="20" height="20" aria-hidden="true"></canvas><span><strong data-copy="keeper">Кэш сақшысы</strong><small data-copy="keeperSummary"></small></span></button>
+        <button class="mode-card" type="button" data-mode="locality" aria-pressed="false"><canvas width="20" height="20" aria-hidden="true"></canvas><span><strong data-copy="locality">Жергіліктілік сынағы</strong><small data-copy="localitySummary"></small></span></button>
+        <button class="mode-card" type="button" data-mode="boss" aria-pressed="false"><canvas width="20" height="20" aria-hidden="true"></canvas><span><strong data-copy="boss">Вируспен айқас</strong><small data-copy="bossSummary"></small></span></button>
+      </div>
+      <p id="selected"></p>
+    </section>
+    <section id="play-dock" class="dock" aria-label="Өнімділік пен басқару" data-label="performance" hidden>
+      <div class="telemetry">
+        <div class="graph-label"><span data-copy="accessTime">ЖҮГІНУ УАҚЫТЫ</span><small data-copy="recentRequests">Соңғы сұраулар · цикл</small></div>
+        <canvas id="graph" width="112" height="25" role="img" data-label="graphLabel"></canvas>
+        <div class="counts"><span class="hit"><span data-copy="hits">Табылды</span> <b id="hits">0</b></span><span class="miss"><span data-copy="misses">Табылмады</span> <b id="misses">0</b></span></div>
+      </div>
+      <div class="controls">
+        <span><kbd>WASD</kbd> <kbd>↑↓←→</kbd> <span data-copy="move">Жүру</span></span><span><kbd>SPACE</kbd> / <kbd>ENTER</kbd> <span data-copy="check">Тексеру</span></span>
+        <span><kbd>E</kbd> <span data-copy="pickAndPlace">Алу / Салу</span></span><span><kbd>P</kbd> <span data-copy="pause">Үзіліс</span></span>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-body"></div></dialog>
+  <script>
+    'use strict';
+
+    // Movement and access points share the same coordinates as the pixel scenery.
+    const $ = id => document.getElementById(id);
+    const arena = $('arena');
+    const worldWidth = arena.width;
+    // Kazakh is the default. English remains available from the welcome screen.
+    const copy = {
+      title: ['Кэшке саяхат', 'CACHE QUEST'], subtitle: ['Процессорды құтқар', 'Save the CPU'],
+      language: ['Тіл', 'Language'], settings: ['Баптаулар', 'Settings'], pause: ['Үзіліс', 'Pause'],
+      metrics: ['Ойын көрсеткіштері', 'Live game metrics'], score: ['Ұпай', 'Score'], time: ['Уақыт', 'Time'], energy: ['Қуат', 'Energy'],
+      hitRate: ['Табылу үлесі', 'Hit rate'], missRate: ['Табылмау үлесі', 'Miss rate'], cycles: ['цикл', 'cycles'],
+      stage: ['Процессор, кэш және жедел жад', 'CPU, cache and RAM warehouse'],
+      arenaLabel: ['Ойын алаңы. WASD немесе бағыттау пернелерімен қозғал.', 'Game arena. Use WASD or the arrow keys to move.'],
+      arenaTouchLabel: ['Ойын алаңы. Экрандағы бағыт батырмаларымен жүр.', 'Game arena. Move with the on-screen direction pad.'],
+      roomLabel: ['Ағымдағы аймақ', 'Current room'], touchControls: ['Экрандағы басқару', 'Touch controls'],
+      up: ['Жоғары', 'Up'], down: ['Төмен', 'Down'], left: ['Солға', 'Left'], right: ['Оңға', 'Right'],
+      take: ['Блокты алу', 'Pick up'], put: ['Блокты салу', 'Place block'],
+      canvasRequired: ['Ойынға Canvas қолдайтын браузер керек.', 'A browser with Canvas support is required.'],
+      welcome: ['Қош келдің!', 'Welcome!'],
+      welcomeText: ['Процессор сұраған блоктарды тауып, жад қоймасын ретте.', 'Find the CPU’s memory blocks and keep the warehouse in order.'],
+      start: ['Ойынды бастау', 'Start game'], home: ['Басты бет', 'Home'],
+      chooseMode: ['Ойын режимін таңда', 'Choose a game mode'], modes: ['Ойын режимдері', 'Game modes'],
+      keeper: ['Кэш сақшысы', 'Cache Keeper'],
+      keeperSummary: ['Сұралған блокты кэштен ізде. Жоқ болса, жедел жадтан әкел.', 'Find each requested block in cache or fetch it from RAM.'],
+      locality: ['Жергіліктілік сынағы', 'Locality Challenge'],
+      localitySummary: ['Жолмен не бағанмен оқуды таңда. Сұраулардың кемінде 60%-ын кэштен орында.', 'Read by row or column and reach a cache hit rate of at least 60%.'],
+      boss: ['Вируспен айқас', 'Boss Fight'],
+      bossSummary: ['Ұпай жинап, кэш вирусын оят. Ол ұяларды өзгерткенде сұралған блоктарды тауып үлгер.', 'Earn enough points to wake the cache virus, then keep finding blocks as it interferes with the cache.'],
+      howToPlay: ['Ойын ережесі', 'How to play'], cacheSettings: ['Кэш баптауы', 'Cache settings'],
+      currentObjective: ['Ағымдағы тапсырма', 'Current objective'], request: ['Сұрау', 'Request'],
+      performance: ['Өнімділік пен басқару', 'Performance and controls'], accessTime: ['ЖҮГІНУ УАҚЫТЫ', 'ACCESS TIME'],
+      recentRequests: ['Соңғы сұраулар · цикл', 'Latest requests · cycles'],
+      graphLabel: ['Жасыл баған кэштен табылған блокқа кеткен 2 циклді, қызыл баған табылмаған блокқа кеткен 22 циклді көрсетеді.', 'Each green bar is a 2-cycle hit. Each red bar is a 22-cycle miss.'],
+      hits: ['Табылды', 'Hits'], misses: ['Табылмады', 'Misses'], move: ['Жүру', 'Move'], check: ['Тексеру', 'Check'], pickAndPlace: ['Алу / Салу', 'Pick up / Place'],
+      back: ['Артқа', 'Back'], resume: ['Жалғастыру', 'Resume'], restart: ['Қайта бастау', 'Restart'], playAgain: ['Қайта ойнау', 'Play again'],
+      paused: ['Ойын кідіртілді', 'Paused'],
+      soundSettings: ['Дыбыс баптаулары', 'Audio settings'],
+      musicVolume: ['Музыка деңгейі', 'Music volume'], effectsVolume: ['Дыбыс әсерлерінің деңгейі', 'Effects volume'],
+      on: ['Қосулы', 'On'], off: ['Өшірулі', 'Off'], musicSwitch: ['Музыканы қосу немесе өшіру', 'Toggle music'], effectsSwitch: ['Дыбыс әсерлерін қосу немесе өшіру', 'Toggle sound effects'],
+      difficulty: ['Қиындық деңгейі', 'Difficulty'], Rookie: ['Жеңіл', 'Rookie'], Standard: ['Орташа', 'Standard'], Expert: ['Қиын', 'Expert'],
+      policy: ['Алмастыру ережесі', 'Replacement policy'], LRU: ['LRU', 'LRU'], FIFO: ['FIFO', 'FIFO'], Random: ['Кездейсоқ', 'Random'],
+      optionLRU: ['LRU · ең ұзақ қолданылмаған блок', 'LRU · least recently used'],
+      optionFIFO: ['FIFO · бірінші салынған блок', 'FIFO · first in, first out'],
+      cacheCapacity: ['Кэш сыйымдылығы', 'Cache capacity'], blockSize: ['Блок өлшемі', 'Block size'],
+      slots: ['{count} ұя', '{count} slots'], wordUnit: ['{count} сөз', '{count} word'], wordsUnit: ['{count} сөз', '{count} words'],
+      wordsPerBlock: ['Блокта {words}', '{words} per block'], apply: ['Қолдану', 'Apply settings'],
+      localitySetup: ['Бұл режимде қатар тұрған төрт сөз бір кэш блогына сыяды.', 'This mode uses four-word blocks to show how adjacent addresses share a cache line.'],
+      blockSetup: ['Блок үлкейсе, бір кэш ұясына көршілес бірнеше сөз бірге жүктеледі.', 'A larger block brings adjacent words into the same cache slot.'],
+      helpIntro: ['Кэш шағын әрі жылдам. Жедел жадқа көбірек блок сыяды, бірақ одан дерек алу ұзағырақ. Процессор сұраған блокты тексеру үшін кэш сөресінің алдына келіп, <kbd>SPACE</kbd> немесе <kbd>ENTER</kbd> бас.', 'The cache is small and fast. RAM holds more data and takes longer to reach. Stand below the cache rack and press <kbd>SPACE</kbd> or <kbd>ENTER</kbd> to check the requested block.'],
+      helpIntroTouch: ['Кэш шағын әрі жылдам. Жедел жадқа көбірек блок сыяды, одан дерек алу ұзағырақ. Кэш сөресінің алдына келіп, <strong>Тексеру</strong> батырмасын бас.', 'The cache is small and fast. RAM holds more data and takes longer to reach. Stand below the cache rack and tap <strong>Check</strong>.'],
+      helpFetchTitle: ['Блокты алу', 'Fetch a block'],
+      helpFetch: ['Кэштен табылған блок 10 ұпай қосады. Табылмаса, 15 ұпай шегеріледі. Блок кэште жоқ екенін көрсең, жедел жадқа бірден бар. Дұрыс сөренің алдында <kbd>E</kbd> басқанда, ойын табылмаған блокты есептеп, оны қолыңа береді. Кэшке қайтып, <kbd>E</kbd> басып сал. Кэш толы болса, алмастыру ережесіне сай ұя таңда.', 'A hit earns 10 points and a miss costs 15. If the block is absent, go straight to RAM. Press <kbd>E</kbd> at the correct shelf to register the miss and pick up the block. Return below the cache and press <kbd>E</kbd> to place it. If the cache is full, select a slot using your policy.'],
+      helpFetchTouch: ['Кэштен табылған блок 10 ұпай қосады. Табылмаса, 15 ұпай шегеріледі. Кэште жоқ блокты жедел жадтан бірден алуға болады. Дұрыс сөренің алдында <strong>Блокты алу</strong> батырмасын бас. Кэшке қайтып, <strong>Блокты салу</strong> батырмасын бас. Кэш толы болса, ережеге сай ұя таңда.', 'A hit earns 10 points and a miss costs 15. Go straight to RAM for an absent block. Tap <strong>Pick up</strong> at the matching shelf. Return to the cache and tap <strong>Place block</strong>. If the cache is full, choose a slot using your policy.'],
+      helpKeysTitle: ['Басқару мен қуат', 'Controls and energy'],
+      helpKeys: ['<kbd>WASD</kbd> немесе бағыттау пернелерімен жүр. Сұрау мерзімі бітсе, бір қуат жоғалады. <kbd>P</kbd> ойынды кідіртеді.', 'Use <kbd>WASD</kbd> or the arrow keys to move. Requests that expire cost one energy. Press <kbd>P</kbd> to pause.'],
+      helpKeysTouch: ['Жүру үшін экрандағы бағытты басып тұр. Сұрау мерзімі бітсе, бір қуат жоғалады. Жоғарыдағы <strong>Үзіліс</strong> батырмасы уақытты тоқтатады.', 'Hold a direction on the screen to move. An expired request costs one energy. Tap <strong>Pause</strong> at the top to stop the clock.'],
+      helpMemoryTitle: ['Жад өнімділігі', 'Memory performance'],
+      helpMemory: ['Көршілес сөздер бір блокқа сыяды. Жүгіну реті, блок өлшемі, кэш сыйымдылығы және алмастыру ережесі табылу үлесіне әсер етеді. AMAT — жадқа жүгінудің орташа уақыты. Ол 2 циклге табылмау үлесін 20 циклге көбейтіп қосу арқылы есептеледі.', 'Nearby words can share a block. Access order, block size, cache capacity and replacement policy affect your hit rate. AMAT is the average memory access time, calculated as 2 cycles plus the miss rate multiplied by 20 cycles.'],
+      pathTitle: ['Жадты оқу ретін таңда', 'Choose an access path'],
+      pathIntro: ['10 × 8 массивін бос кэшпен оқисың. Бір блокқа төрт көршілес сөз сыяды. {quota} сұрауды орындап, табылу үлесін кемінде 60%-ға жеткіз.', 'Read a 10 × 8 array from a cold cache. Each block holds four adjacent words. Complete {quota} requests with at least 60% hits.'],
+      rowMajor: ['Жолмен оқу', 'Row-major'], colMajor: ['Бағанмен оқу', 'Column-major'],
+      rowExample: ['Әр жолды көлденең оқы. Басы 01, 02, 03, 04.', 'Read across each row. Start 01, 02, 03, 04.'],
+      colExample: ['Әр бағанды тігінен оқы. Басы 01, 09, 17, 25.', 'Read down each column. Start 01, 09, 17, 25.'],
+      rowBonus: ['Жолмен оқу үшін +25 ұпай. Көршілес сөздер бір блокқа сыяды.', 'Row-major bonus +25. Neighboring words can share a block.'],
+      colNote: ['Бағанмен оқығанда әр қадам 8 сөзге жылжиды.', 'Column-major. Each step jumps eight words.'],
+      cacheFull: ['Кэш толды · {policy}', 'Cache full · {policy}'], placeThis: ['{block} блогын салу үшін бір ұяны босат.', 'Free a slot to place block {block}.'],
+      LRUChoice: ['Ең ұзақ уақыт қолданылмаған блокты таңда.', 'Select the block whose last access is oldest.'],
+      FIFOChoice: ['Кэшке бірінші салынған блокты таңда.', 'Select the block that entered the cache first.'],
+      RandomChoice: ['Кездейсоқ белгіленген ұяны таңда.', 'Select the slot drawn at random.'],
+      randomSlot: ['Кездейсоқ таңдау {index}-ұяға түсті.', 'Random selected slot {index}.'],
+      oldestOrder: ['Ең кіші реттік сан — ең ескі жазба.', 'The lowest order is the oldest.'],
+      slotNumber: ['{index}-ұя', 'Slot {index}'], orderNumber: ['Реті {order}', 'Order {order}'],
+      correctReplacement: ['{policy} ережесі {block} блогын таңдайды.', '{policy} selects block {block}.'],
+      foundFlash: ['БЛОК ТАБЫЛДЫ +10', 'CACHE HIT +10'], missFlash: ['КЭШТЕ ЖОҚ -15', 'CACHE MISS -15'],
+      storedFlash: ['БЛОК САЛЫНДЫ', 'BLOCK STORED'], expiredFlash: ['СҰРАУ МЕРЗІМІ БІТТІ', 'REQUEST EXPIRED'],
+      comboFlash: ['ҚАТАРЫНАН {count}', 'COMBO X{count}'],
+      bossVirus: ['КЭШ ВИРУСЫ', 'CACHE VIRUS'],
+      bossAwake: ['Кэш вирусы оянды. Ол сұраулар мен ұяларды өзгерте бастайды.', 'The cache virus woke up. Survive its access requests.'],
+      bossGoal: ['Вирусты ояту үшін {score} ұпай жина · {policy}', 'Reach {score} points to wake the cache virus · {policy}'],
+      bossProgress: ['Вирус {done}/{total} · табылған блок {hits}/{target}', 'Virus {done}/{total} · {hits}/{target} hits needed'],
+      FLOOD: ['Кэшті толтыру', 'Flood'], CONFLICT: ['Блокты ығыстыру', 'Conflict'], REPEAT: ['Қайталама сұрау', 'Repeat'], RANDOM: ['Кездейсоқ сұрау', 'Random request'],
+      keeperProgress: ['{done}/{total} сұрау орындалды · {policy}', '{done}/{total} requests completed · {policy}'],
+      localityProgress: ['Табылу межесі 60%', '60% hit target'], roundComplete: ['Кезең аяқталды', 'Round complete'],
+      waiting: ['Процессор сұрауы күтілуде', 'Waiting for CPU request'],
+      blockAddress: ['Блок {block}', 'Block {block}'], wordAddress: ['Сөз {word} · блок {block}', 'Word {word} · block {block}'],
+      checkAtCache: ['Enter — тексеру', 'Enter to check'], goToCache: ['Кэштен тексер. Жоқ болса, жедел жадтан ал', 'Check cache. Fetch from RAM if absent'],
+      checkAtCacheTouch: ['Тексеру батырмасын бас', 'Tap Check'],
+      searchRam: ['{block} блогын жедел жадтан тап · E — алу', 'Find {block} in RAM · E to pick up'],
+      searchRamTouch: ['{block} блогын жедел жадтан тап · Блокты алу', 'Find {block} in RAM · Pick up'],
+      carryToCache: ['Қолыңда {block} блогы · кэште E басып сал', 'Carrying {block} · E to place at cache'],
+      carryToCacheTouch: ['Қолыңда {block} блогы · кэште Блокты салу батырмасын бас', 'Carrying {block} · Tap Place block at the cache'],
+      expired: ['Сұрау мерзімі бітті. Қуат −1.', 'Request expired. Energy −1.'],
+      bankInspect: ['Бұл сөреде {range} блоктары бар. Блокты алу үшін E бас.', 'Bank {range}. Press E to pick up your block.'],
+      bankInspectTouch: ['Бұл сөреде {range} блоктары бар. Блокты алу батырмасын бас.', 'Bank {range}. Tap Pick up to take your block.'],
+      standCache: ['Тексеру үшін кэш сөресінің алдына кел.', 'Stand below the cache rack to check it.'],
+      standRam: ['Блокты алу үшін жедел жад сөресінің алдына кел.', 'Stand below a RAM shelf to pick up a block.'],
+      wrongBank: ['Бұл сөреде {range} блоктары бар. Сұралған блок басқа сөреде.', 'Bank {range} has a different range.'],
+      cachedAlready: ['Бұл блок кэште бар. Кэшке барып, Enter бас.', 'This block is already cached. Check the cache with Enter.'],
+      cachedAlreadyTouch: ['Бұл блок кэште бар. Кэшке барып, Тексеру батырмасын бас.', 'This block is already cached. Go to the cache and tap Check.'],
+      returnCache: ['Блокты кэш сөресінің алдына әкел.', 'Bring the block to the space below the cache rack.'],
+      won: ['ПРОЦЕССОР ҚҰТҚАРЫЛДЫ', 'CPU SAVED'], lost: ['ОЙЫН АЯҚТАЛДЫ', 'GAME OVER'],
+      cpuWorkDone: ['Процессор жадтағы тапсырмаларын аяқтады.', 'The CPU finished its memory workload.'],
+      localityLost: ['Табылу үлесі кемінде 60% болуы керек еді.', 'The workload needed at least a 60% hit rate.'],
+      bossResult: ['Вирустың {rounds} сұрауының {hits}-і кэштен табылды. Меже {target}.', '{hits} cache hits out of {rounds} virus requests. Target {target}.'],
+      energyLost: ['Процессордың қуаты таусылды.', 'The CPU ran out of energy.'], timerLost: ['Ойын уақыты бітті.', 'The round ran out of time.'],
+      finalScore: ['Қорытынды ұпай', 'Final score'], statHits: ['Табылды · {count}', 'Hits · {count}'], statMisses: ['Табылмады · {count}', 'Misses · {count}'],
+      energyLevel: ['Қуат {current}/{total}', '{current} of {total} energy'], seconds: ['{count} с', '{count}s'],
+      cpuSign: ['ПРОЦЕССОР', 'CPU'], cacheSign: ['КЭШ', 'CACHE'], ramSign: ['ЖЕДЕЛ ЖАД', 'RAM'],
+      bubbleIdle: ['СҰРАУ КҮТУДЕ', 'STANDING BY'], bubbleBlock: ['{block}-БЛОК КЕРЕК', 'NEED BLOCK {block}'],
+      bubbleWord: ['{word}-СӨЗ КЕРЕК', 'NEED WORD {word}'], bubbleRange: ['БЛОК {block}', 'BLOCK {block}']
+    };
+    const settingsDefaults = { locale: 'kk', music: true, effects: true, musicVolume: 45, effectsVolume: 75 };
+    const settingsKey = 'cache-quest.settings';
+    const settings = { ...settingsDefaults };
+    try {
+      const saved = JSON.parse(localStorage.getItem(settingsKey));
+      if (saved?.locale === 'en') settings.locale = 'en';
+      for (const key of ['music', 'effects']) if (typeof saved?.[key] === 'boolean') settings[key] = saved[key];
+      for (const key of ['musicVolume', 'effectsVolume']) {
+        if (Number.isFinite(saved?.[key])) settings[key] = Math.max(0, Math.min(100, saved[key]));
+      }
+    } catch { /* File-based browsing may disable storage. */ }
+
+    function saveSettings() {
+      try { localStorage.setItem(settingsKey, JSON.stringify(settings)); } catch { /* Settings still apply in memory. */ }
+    }
+
+    function tr(key, details = {}) {
+      return copy[key][settings.locale === 'kk' ? 0 : 1].replace(/\{(\w+)\}/g, (_, name) => details[name]);
+    }
+
+    function words(count) {
+      return tr(count === 1 ? 'wordUnit' : 'wordsUnit', { count });
+    }
+
+    const ground = { left: 10, top: 27, right: 510, bottom: 190 };
+    const dividers = [ { x: 142, y: 22, w: 10, h: 128 }, { x: 330, y: 22, w: 10, h: 128 } ];
+    const cpuSpot = { x: 69, y: 132 };
+    const rack = { x: 163, y: 47, w: 154, h: 93 };
+    const banks = Array.from({ length: 6 }, (_, index) => ({
+      x: 350 + (index % 2) * 84,
+      y: 44 + Math.floor(index / 2) * 39,
+      w: 66, h: 23, low: 1 + index * 16, high: (index + 1) * 16
+    }));
+    const obstacles = [
+      ...dividers, rack,
+      { x: cpuSpot.x - 18, y: cpuSpot.y - 15, w: 37, h: 15 },
+      ...banks
+    ];
+
+    const levels = {
+      Rookie: { seconds: 160, energy: 5, lookup: 17, fetch: 44, gap: 1.4, quota: 10, bossAt: 30, bossRounds: 5, bossHits: 3 },
+      Standard: { seconds: 135, energy: 4, lookup: 13, fetch: 34, gap: 1.2, quota: 12, bossAt: 40, bossRounds: 6, bossHits: 4 },
+      Expert: { seconds: 115, energy: 3, lookup: 10, fetch: 26, gap: 1, quota: 14, bossAt: 50, bossRounds: 7, bossHits: 5 }
+    };
+    const starterBlocks = [3, 7, 12, 19, 24, 31, 42, 56];
+    const practiceRequests = [12, 12, 19, 31, 12, 54, 54, 42, 12, 31, 70, 70, 12, 42, 31, 76, 76, 12];
+    const bossAttacks = ['FLOOD', 'CONFLICT', 'REPEAT', 'RANDOM', 'REPEAT', 'FLOOD', 'REPEAT'];
+    const pool = [3, 7, 12, 19, 24, 31, 42, 56, 70, 76];
+    const memoryWords = 96;
+    const hitTime = 2;
+    const missPenalty = 20;
+    const localityTarget = .6;
+    const preferences = { mode: 'keeper', difficulty: 'Standard', policy: 'LRU', capacity: 8, blockSize: 1 };
+    const movement = {
+      ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
+      ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1]
+    };
+    const keys = new Set();
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const coarsePointer = matchMedia('(any-pointer: coarse)');
+    const narrowWindow = matchMedia('(max-width: 700px)');
+    const portraitWindow = matchMedia('(max-width: 700px) and (orientation: portrait)');
+    const movePad = $('move-pad');
+    const padButtons = [...movePad.querySelectorAll('[data-direction]')];
+    const touchMove = { pointer: null, x: 0, y: 0 };
+    const dialog = $('dialog');
+    let modal = '';
+    let game;
+
+    function hasTouchControls() {
+      return coarsePointer.matches || narrowWindow.matches || navigator.maxTouchPoints > 0;
+    }
+
+    function controlCopy(key) {
+      return hasTouchControls() ? key + 'Touch' : key;
+    }
+
+    function randomInt(max, random = Math.random) {
+      return Math.floor(random() * max);
+    }
+
+    function blockBase(address, size) {
+      return address - (address - 1) % size;
+    }
+
+    function digits(value) {
+      return String(value).padStart(2, '0');
+    }
+
+    function blockLabel(base, size = game.blockSize) {
+      if (size === 1) return digits(base);
+      return `${digits(base)}-${digits(base + size - 1)}`;
+    }
+
+    function clockLabel(seconds) {
+      return `${digits(Math.floor(seconds / 60))}:${digits(seconds % 60)}`;
+    }
+
+    function replacementIndex(cache, policy, random = Math.random) {
+      const free = cache.indexOf(null);
+      if (free !== -1) return free;
+      if (policy === 'Random') return randomInt(cache.length, random);
+      const field = policy === 'FIFO' ? 'inserted' : 'used';
+      return cache.reduce((oldest, entry, index) => entry[field] < cache[oldest][field] ? index : oldest, 0);
+    }
+
+    function makeGame(preview = false) {
+      const blockSize = preferences.mode === 'locality' ? 4 : preferences.blockSize;
+      const level = levels[preferences.difficulty];
+      const cache = Array(preferences.capacity).fill(null);
+      let order = 0;
+      if (preview || preferences.mode !== 'locality') {
+        for (const address of starterBlocks.slice(0, cache.length)) {
+          const base = blockBase(address, blockSize);
+          cache[order] = { base, inserted: order + 1, used: order + 1 };
+          order++;
+        }
+      }
+      return {
+        ...preferences, level, blockSize, cache, order,
+        screen: preview ? 'menu' : 'play', won: false, t: 0, score: 0, energy: level.energy,
+        hits: 0, misses: 0, completed: 0, combo: 0, history: [],
+        sequence: 0, request: null, nextAt: .65, lastAddress: 12,
+        path: null, stream: [], boss: null, eviction: null,
+        player: { x: preview ? 227 : 111, y: preview ? 164 : 165, direction: 'right', moving: false, step: 0, pose: null },
+        cpu: null, effect: null, particles: [], slotFlash: null, delivery: null, shakeUntil: 0, note: null
+      };
+    }
+
+    function stats() {
+      const total = game.hits + game.misses;
+      const hitRate = total ? game.hits / total : 0;
+      const missRate = total ? game.misses / total : 0;
+      return { hitRate, missRate, amat: hitTime + missRate * missPenalty };
+    }
+
+    function writeSlot(index, base) {
+      const stamp = ++game.order;
+      game.cache[index] = { base, inserted: stamp, used: stamp };
+    }
+
+    // A 10×8 array exceeds even the largest cache down a column. Four-word
+    // blocks let nearby row addresses share a line in the locality challenge.
+    function addressOrder(path) {
+      return Array.from({ length: 80 }, (_, index) => {
+        if (path === 'row') return index + 1;
+        return (index % 10) * 8 + Math.floor(index / 10) + 1;
+      });
+    }
+
+    function choosePath(path) {
+      game.path = path;
+      game.stream = addressOrder(path);
+      if (path === 'row') {
+        game.score += 25;
+        message(tr('rowBonus'), 'hit', 5);
+        playSound('hit');
+      } else {
+        message(tr('colNote'), '', 5);
+      }
+      closeDialog(true);
+      refreshMetrics();
+    }
+
+    function bossAddress() {
+      const boss = game.boss;
+      const attack = bossAttacks[boss.started++];
+      boss.attack = attack;
+      boss.attackAt = game.t;
+      boss.affected = [];
+      const occupied = game.cache.map((entry, index) => ({ entry, index })).filter(slot => slot.entry);
+      const newest = occupied.reduce((best, slot) => !best || slot.entry.used > best.entry.used ? slot : best, null);
+      if (attack === 'RANDOM') return 1 + randomInt(memoryWords);
+      if (attack === 'REPEAT') return game.lastAddress;
+
+      const pollution = Array.from({ length: 16 }, (_, i) => blockBase(81 + i, game.blockSize))
+        .find(base => !game.cache.some(entry => entry?.base === base));
+      const index = replacementIndex(game.cache, game.policy);
+      const evicted = game.cache[index]?.base;
+      if (pollution !== undefined) {
+        writeSlot(index, pollution);
+        boss.affected.push(index);
+        if (attack === 'CONFLICT' && evicted !== undefined) return evicted;
+      }
+      if (newest && game.cache[newest.index] === newest.entry) return newest.entry.base;
+      return game.cache.find(Boolean)?.base ?? game.lastAddress;
+    }
+
+    function nextAddress() {
+      if (game.boss) return bossAddress();
+      const index = game.sequence++;
+      if (game.path) return game.stream[index % game.stream.length];
+      if (index < practiceRequests.length) return practiceRequests[index];
+      if (Math.random() < .72) return pool[randomInt(pool.length)];
+      return 1 + randomInt(memoryWords);
+    }
+
+    function issueRequest() {
+      const address = nextAddress();
+      const duration = game.level.lookup;
+      game.request = { address, base: blockBase(address, game.blockSize), phase: 'lookup', due: game.t + duration, duration };
+      setCpuPose('call', 1.3);
+      playSound('request');
+    }
+
+    function moveToPhase(phase, duration) {
+      Object.assign(game.request, { phase, due: game.t + duration, duration });
+    }
+
+    function cacheSlot(base) {
+      return game.cache.findIndex(entry => entry?.base === base);
+    }
+
+    function recordAccess(hit) {
+      game.history.push(hit);
+      if (game.history.length > 24) game.history.shift();
+      if (game.boss) game.boss.reaction = { hit, at: game.t };
+      drawGraph();
+    }
+
+    function recordMiss() {
+      recordAccess(false);
+      game.misses++;
+      game.score -= 15;
+      game.combo = 0;
+      setCpuPose('worry', 1.4);
+      game.shakeUntil = game.t + .28;
+      scatter(game.player.x, game.player.y - 20, 'miss');
+      flash(tr('missFlash'), 'miss');
+      playSound('miss');
+    }
+
+    function checkCache() {
+      const request = game.request;
+      if (!request || request.phase !== 'lookup') return;
+      const slot = cacheSlot(request.base);
+      if (slot >= 0) {
+        recordAccess(true);
+        game.hits++;
+        if (game.boss) game.boss.hits++;
+        game.score += 10;
+        game.combo++;
+        game.cache[slot].used = ++game.order;
+        setPlayerPose('cheer', .75);
+        setCpuPose('happy', 1);
+        game.slotFlash = { index: slot, until: game.t + 1.3 };
+        const box = slotBox(slot);
+        scatter(box.x + box.w / 2, box.y + box.h / 2, 'hit');
+        flash(tr('foundFlash'), 'hit');
+        playSound('hit');
+        completeRequest();
+      } else {
+        recordMiss();
+        setPlayerPose('surprised', .5);
+        moveToPhase('ram', game.level.fetch);
+      }
+      refreshMetrics();
+    }
+
+    function completeRequest() {
+      game.lastAddress = game.request.address;
+      game.request = null;
+      game.eviction = null;
+      game.nextAt = game.t + game.level.gap;
+      game.completed++;
+      if (game.boss) {
+        finishBossRound();
+      } else if (game.mode === 'boss' && game.score >= game.level.bossAt) {
+        game.boss = { started: 0, resolved: 0, hits: 0, attack: '', affected: [], since: game.t, attackAt: -Infinity, reaction: null };
+        game.nextAt = game.t + 2.2;
+        setCpuPose('worry', 2.1);
+        setPlayerPose('surprised', .8);
+        flash(tr('bossVirus'), 'miss', 2.1);
+        message(tr('bossAwake'), 'miss', 2.4);
+        playSound('boss');
+      } else if (game.mode !== 'boss' && game.completed >= game.level.quota) {
+        const pass = game.mode !== 'locality' || stats().hitRate >= localityTarget;
+        finishGame(pass, tr(pass ? 'cpuWorkDone' : 'localityLost'));
+      }
+    }
+
+    function finishBossRound() {
+      if (++game.boss.resolved < game.level.bossRounds) return;
+      const won = game.boss.hits >= game.level.bossHits;
+      finishGame(won, tr('bossResult', { hits: game.boss.hits, rounds: game.level.bossRounds, target: game.level.bossHits }));
+    }
+
+    function expireRequest() {
+      game.energy--;
+      game.combo = 0;
+      game.request = null;
+      game.eviction = null;
+      game.nextAt = game.t + game.level.gap;
+      setPlayerPose('surprised', .5);
+      setCpuPose('worry', 1.1);
+      flash(tr('expiredFlash'), 'miss');
+      message(tr('expired'), 'miss', 1.7);
+      playSound('miss');
+      if (game.energy === 0) finishGame(false, tr('energyLost'));
+      else if (game.boss) finishBossRound();
+    }
+
+    function atCache() {
+      const { x, y } = game.player;
+      return x >= rack.x - 3 && x <= rack.x + rack.w + 3 && y >= rack.y + rack.h && y <= 179;
+    }
+
+    function bankAtPlayer() {
+      const { x, y } = game.player;
+      return banks.find(bank => x >= bank.x - 1 && x <= bank.x + bank.w + 1 &&
+        y >= bank.y + bank.h && y <= bank.y + bank.h + 14);
+    }
+
+    function bankLabel(bank) {
+      return `${digits(bank.low)}–${digits(bank.high)}`;
+    }
+
+    function lookup() {
+      const request = game.request;
+      if (!request) return;
+      if (request.phase === 'lookup' && atCache()) {
+        checkCache();
+      } else if (request.phase !== 'carry') {
+        const bank = bankAtPlayer();
+        if (bank) message(tr(controlCopy('bankInspect'), { range: bankLabel(bank) }), '', 2.4);
+        else if (request.phase === 'lookup') message(tr('standCache'), '', 1.5);
+      }
+    }
+
+    function handleBlock() {
+      const request = game.request;
+      if (!request) return;
+      if (request.phase === 'carry') {
+        if (!atCache()) {
+          message(tr('returnCache'), '', 1.6);
+          return;
+        }
+        const slot = game.cache.indexOf(null);
+        if (slot >= 0) placeBlock(slot);
+        else askReplacement();
+        return;
+      }
+
+      const bank = bankAtPlayer();
+      if (!bank) {
+        message(tr('standRam'), '', 1.6);
+        return;
+      }
+      const direct = request.phase === 'lookup';
+      if (direct && cacheSlot(request.base) !== -1) {
+        message(tr(controlCopy('cachedAlready')), '', 2);
+        return;
+      }
+      if (request.base < bank.low || request.base > bank.high) {
+        message(tr('wrongBank', { range: bankLabel(bank) }), 'miss', 1.8);
+        return;
+      }
+
+      // A direct fetch performs the same lookup logically. Register it once,
+      // only when the requested block is absent and the correct shelf is reached.
+      if (direct) recordMiss();
+      else setCpuPose('alert', .7);
+      moveToPhase('carry', game.level.fetch);
+      game.note = null;
+      setPlayerPose('lift', .5);
+      playSound('pick', direct ? .19 : 0);
+      refreshMetrics();
+    }
+
+    function placeBlock(index) {
+      const fromX = game.player.x + (game.player.direction === 'left' ? -11 : 11);
+      const fromY = game.player.y - 15;
+      const previous = game.cache[index];
+      const arrives = game.t + (reduceMotion.matches ? 0 : .33);
+      writeSlot(index, game.request.base);
+      game.delivery = { index, fromX, fromY, previous, began: game.t, arrives };
+      setPlayerPose('place', .48);
+      setCpuPose('happy', .85);
+      game.slotFlash = { index, from: arrives, until: arrives + .95 };
+      flash(tr('storedFlash'), 'place');
+      playSound('place');
+      completeRequest();
+    }
+
+    function setPlayerPose(kind, duration) {
+      game.player.pose = { kind, began: game.t, until: game.t + duration };
+    }
+
+    function setCpuPose(kind, duration) {
+      game.cpu = { kind, began: game.t, until: game.t + duration };
+    }
+
+    function flash(label, tone, duration = 1.35) {
+      game.effect = { label, tone, began: game.t, until: game.t + duration };
+    }
+
+    function message(text, tone, duration) {
+      game.note = { text, tone, until: game.t + duration };
+    }
+
+    function scatter(x, y, tone) {
+      if (reduceMotion.matches) return;
+      const colors = { hit: ['#a9cd88', '#d9e7a5', '#76a56d'], miss: ['#e7a08c', '#ad5e54', '#ffcaad'], place: ['#a6ceca', '#c8e0d2', '#70a6a3'] };
+      for (let index = 0; index < 15; index++) {
+        const angle = index / 15 * Math.PI * 2;
+        const speed = 11 + randomInt(26);
+        const life = .27 + Math.random() * .45;
+        game.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 9,
+          color: colors[tone][index % 3], life, end: game.t + life, size: 1 + index % 2 });
+      }
+    }
+
+    function updateParticles(dt) {
+      game.particles = game.particles.filter(particle => particle.end > game.t);
+      for (const particle of game.particles) {
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
+        particle.vy += dt * 32;
+      }
+    }
+
+    function canWalk(x, y) {
+      const margin = 4;
+      if (x < ground.left + margin || x > ground.right - margin || y < ground.top + margin || y > ground.bottom - margin) return false;
+      return !obstacles.some(box => x > box.x - margin && x < box.x + box.w + margin &&
+        y > box.y - margin && y < box.y + box.h + margin);
+    }
+
+    function movePlayer(dt) {
+      const player = game.player;
+      let dx = touchMove.x;
+      let dy = touchMove.y;
+      for (const key of keys) {
+        dx += movement[key][0];
+        dy += movement[key][1];
+      }
+      player.moving = false;
+      if (!dx && !dy) return;
+      if (player.pose?.until > game.t && game.t - player.pose.began < .17) return;
+      const speed = game.request?.phase === 'carry' ? 74 : 84;
+      const distance = speed * dt / Math.hypot(dx, dy);
+      if (Math.abs(dx) >= Math.abs(dy)) player.direction = dx < 0 ? 'left' : 'right';
+      else player.direction = dy < 0 ? 'up' : 'down';
+      if (dx && canWalk(player.x + dx * distance, player.y)) { player.x += dx * distance; player.moving = true; }
+      if (dy && canWalk(player.x, player.y + dy * distance)) { player.y += dy * distance; player.moving = true; }
+      if (player.moving) player.step += dt * (game.request?.phase === 'carry' ? 12 : 15);
+    }
+
+    function update(dt) {
+      game.t += dt;
+      if (game.t >= game.level.seconds) {
+        game.t = game.level.seconds;
+        finishGame(false, tr('timerLost'));
+        return;
+      }
+      movePlayer(dt);
+      updateParticles(dt);
+      if (game.delivery && game.t >= game.delivery.arrives) {
+        const box = slotBox(game.delivery.index);
+        scatter(box.x + box.w / 2, box.y + box.h / 2, 'place');
+        game.delivery = null;
+      }
+      if (game.request && game.t >= game.request.due) expireRequest();
+      if (game.screen === 'play' && !game.request && game.t >= game.nextAt) issueRequest();
+    }
+
+    // The original chiptune loops and short effects use independent gain buses.
+    // Numbers in the loops are MIDI notes, and zero is a rest.
+    const melodies = {
+      request: [[440, .07], [554, .08]], hit: [[523, .06], [659, .065], [784, .15]],
+      miss: [[207, .11], [145, .16]], pick: [[330, .045], [495, .08]],
+      place: [[440, .055], [580, .065], [440, .09]],
+      gameover: [[330, .12], [262, .13], [196, .22]],
+      boss: [[130, .11], [123, .11], [110, .12], [98, .27]],
+      win: [[392, .06], [523, .07], [659, .08], [784, .22]]
+    };
+    const tracks = {
+      menu: {
+        tempo: 91, lead: [64, 0, 67, 69, 72, 0, 69, 0, 62, 0, 65, 67, 69, 0, 67, 0],
+        bass: [45, 0, 0, 52, 48, 0, 0, 52, 43, 0, 0, 50, 47, 0, 0, 50], color: 'triangle'
+      },
+      keeper: {
+        tempo: 116, lead: [72, 76, 0, 79, 76, 0, 74, 76, 69, 72, 0, 76, 74, 0, 71, 74],
+        bass: [48, 0, 55, 0, 52, 0, 55, 0, 45, 0, 52, 0, 43, 0, 50, 0], color: 'square'
+      },
+      locality: {
+        tempo: 103, lead: [66, 69, 71, 73, 74, 73, 71, 69, 64, 67, 69, 71, 73, 71, 69, 67],
+        bass: [50, 0, 57, 0, 54, 0, 57, 0, 48, 0, 55, 0, 52, 0, 55, 0], color: 'triangle'
+      },
+      fetch: {
+        tempo: 139, lead: [69, 0, 68, 0, 65, 68, 0, 70, 67, 0, 66, 0, 62, 66, 0, 68],
+        bass: [41, 41, 0, 48, 41, 0, 48, 0, 43, 43, 0, 50, 43, 0, 50, 0], color: 'square'
+      },
+      boss: {
+        tempo: 156, lead: [63, 0, 66, 63, 70, 68, 0, 66, 61, 0, 64, 61, 68, 66, 0, 64],
+        bass: [39, 39, 46, 39, 38, 38, 45, 38, 37, 37, 44, 37, 38, 38, 45, 38], color: 'square'
+      },
+      win: {
+        tempo: 110, lead: [72, 74, 76, 79, 81, 0, 79, 0, 76, 0, 74, 76, 72, 0, 0, 0],
+        bass: [48, 0, 55, 0, 53, 0, 57, 0, 50, 0, 55, 0, 48, 0, 0, 0], color: 'triangle'
+      },
+      loss: {
+        tempo: 76, lead: [65, 0, 0, 63, 62, 0, 58, 0, 60, 0, 0, 58, 55, 0, 0, 0],
+        bass: [43, 0, 0, 0, 46, 0, 0, 0, 41, 0, 0, 0, 43, 0, 0, 0], color: 'triangle'
+      }
+    };
+    let audio;
+    let musicGain;
+    let effectsGain;
+    let currentTrack;
+
+    function unlockAudio() {
+      if (!settings.music && !settings.effects && !audio) return;
+      try {
+        if (!audio) {
+          audio = new (window.AudioContext || window.webkitAudioContext)();
+          musicGain = audio.createGain();
+          effectsGain = audio.createGain();
+          musicGain.gain.value = settings.music ? settings.musicVolume / 100 : 0;
+          effectsGain.gain.value = settings.effects ? settings.effectsVolume / 100 : 0;
+          musicGain.connect(audio.destination);
+          effectsGain.connect(audio.destination);
+        }
+        if (audio.state === 'suspended') audio.resume().catch(() => {});
+      } catch { /* The game remains usable when audio is unavailable. */ }
+    }
+
+    function syncAudioLevels() {
+      if (!audio) return;
+      const now = audio.currentTime;
+      musicGain.gain.setTargetAtTime(settings.music ? settings.musicVolume / 100 : 0, now, .018);
+      effectsGain.gain.setTargetAtTime(settings.effects ? settings.effectsVolume / 100 : 0, now, .018);
+    }
+
+    function synth(destination, frequency, volume, type, start, length) {
+      const tone = audio.createOscillator();
+      const envelope = audio.createGain();
+      tone.type = type;
+      tone.frequency.value = frequency;
+      envelope.gain.setValueAtTime(.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(volume, start + .008);
+      envelope.gain.exponentialRampToValueAtTime(.0001, start + length);
+      tone.connect(envelope).connect(destination);
+      tone.onended = () => { tone.disconnect(); envelope.disconnect(); };
+      tone.start(start);
+      tone.stop(start + length + .004);
+    }
+
+    function playSound(kind, delay = 0) {
+      if (!settings.effects || audio?.state !== 'running') return;
+      let at = audio.currentTime + delay;
+      for (const [frequency, length] of melodies[kind]) {
+        synth(effectsGain, frequency, .14, kind === 'miss' || kind === 'boss' ? 'triangle' : 'square', at, length);
+        at += length * .88;
+      }
+    }
+
+    function musicScene() {
+      if (!settings.music || document.hidden || modal === 'pause') return '';
+      if (game.screen === 'menu') return 'menu';
+      if (game.screen === 'ended') return game.won ? 'win' : 'loss';
+      if (game.boss) return 'boss';
+      if (game.request?.phase === 'ram' || game.request?.phase === 'carry') return 'fetch';
+      return game.mode === 'locality' ? 'locality' : 'keeper';
+    }
+
+    function changeTrack(name, now) {
+      if (currentTrack) {
+        const previous = currentTrack.bus;
+        previous.gain.cancelScheduledValues(now);
+        previous.gain.setTargetAtTime(0, now, .035);
+        setTimeout(() => previous.disconnect(), 250);
+      }
+      currentTrack = null;
+      if (!name) return;
+      const bus = audio.createGain();
+      bus.gain.setValueAtTime(0, now);
+      bus.gain.linearRampToValueAtTime(1, now + .14);
+      bus.connect(musicGain);
+      currentTrack = { name, bus, step: 0, next: now + .035 };
+    }
+
+    function noteFrequency(note) {
+      return 440 * 2 ** ((note - 69) / 12);
+    }
+
+    function scheduleMusic() {
+      if (audio?.state !== 'running') return;
+      const now = audio.currentTime;
+      const scene = musicScene();
+      if ((currentTrack?.name ?? '') !== scene) changeTrack(scene, now);
+      if (!currentTrack) return;
+      const track = currentTrack;
+      const { tempo, lead, bass, color } = tracks[track.name];
+      const beat = 30 / tempo;
+      if (track.next < now - beat) track.next = now + .02;
+      while (track.next < now + .11) {
+        const step = track.step++ % lead.length;
+        const at = Math.max(now, track.next);
+        if (lead[step]) synth(track.bus, noteFrequency(lead[step]), color === 'square' ? .07 : .12, color, at, beat * .82);
+        if (bass[step]) synth(track.bus, noteFrequency(bass[step]), .12, 'triangle', at, beat * .94);
+        if (track.name !== 'menu' && track.name !== 'loss' && step % 4 === 0) synth(track.bus, 67, .065, 'sine', at, .065);
+        track.next += beat;
+      }
+    }
+
+    // Dialogs freeze the simulation and keep keyboard focus inside the decision.
+    function showDialog(kind, content) {
+      modal = kind;
+      clearControls();
+      game.player.moving = false;
+      $('dialog-body').innerHTML = content;
+      if (!dialog.open) dialog.showModal();
+    }
+
+    function closeDialog(focusArena = false) {
+      modal = '';
+      if (dialog.open) dialog.close();
+      clearControls();
+      if (focusArena) arena.focus({ preventScroll: true });
+    }
+
+    const actionButton = (text, action, primary = false) =>
+      `<button type="button" data-action="${action}"${primary ? ' class="primary"' : ''}>${text}</button>`;
+
+    function setupDialog() {
+      showDialog('setup', `
+        <h2 id="dialog-title">${tr('cacheSettings')}</h2>
+        <div class="setup-grid">
+          <label>${tr('difficulty')}<select id="setting-difficulty">${Object.keys(levels).map(name => `<option value="${name}">${tr(name)}</option>`).join('')}</select></label>
+          <label>${tr('policy')}<select id="setting-policy"><option value="LRU">${tr('optionLRU')}</option><option value="FIFO">${tr('optionFIFO')}</option><option value="Random">${tr('Random')}</option></select></label>
+          <label>${tr('cacheCapacity')}<select id="setting-capacity">${[8, 6, 4].map(count => `<option value="${count}">${tr('slots', { count })}</option>`).join('')}</select></label>
+          <label>${tr('blockSize')}<select id="setting-blockSize">${[1, 2, 4].map(count => `<option value="${count}">${words(count)}</option>`).join('')}</select></label>
+        </div>
+        <p id="setting-note" class="field-note"></p>
+        <div class="dialog-actions">${actionButton(tr('apply'), 'apply', true)}${actionButton(tr('back'), 'close')}</div>`);
+      for (const key of ['difficulty', 'policy', 'capacity']) $(`setting-${key}`).value = preferences[key];
+      const field = $('setting-blockSize');
+      const locality = preferences.mode === 'locality';
+      field.disabled = locality;
+      field.value = locality ? 4 : preferences.blockSize;
+      $('setting-note').textContent = tr(locality ? 'localitySetup' : 'blockSetup');
+    }
+
+    function applySetup() {
+      for (const key of ['difficulty', 'policy']) preferences[key] = $(`setting-${key}`).value;
+      preferences.capacity = Number($('setting-capacity').value);
+      if (preferences.mode !== 'locality') preferences.blockSize = Number($('setting-blockSize').value);
+      goToMenu(false);
+      $('setup').focus();
+    }
+
+    function audioRow(channel) {
+      return `<div class="audio-channel">
+        <label for="${channel}-volume">${tr(channel + 'Volume')}</label>
+        <button id="${channel}-toggle" class="audio-toggle" type="button" data-action="toggle-${channel}" aria-label="${tr(channel + 'Switch')}"></button>
+        <input id="${channel}-volume" type="range" min="0" max="100" step="1" value="${settings[channel + 'Volume']}">
+        <output id="${channel}-percent" for="${channel}-volume"></output>
+      </div>`;
+    }
+
+    function renderAudioControls() {
+      for (const channel of ['music', 'effects']) {
+        const button = $(`${channel}-toggle`);
+        button.setAttribute('aria-pressed', settings[channel]);
+        button.textContent = tr(settings[channel] ? 'on' : 'off');
+        $(`${channel}-percent`).value = `${settings[channel + 'Volume']}%`;
+      }
+    }
+
+    function showAudio() {
+      unlockAudio();
+      showDialog('audio', `
+        <h2 id="dialog-title">${tr('soundSettings')}</h2>
+        ${audioRow('music')}${audioRow('effects')}
+        <div class="dialog-actions">${actionButton(tr('back'), 'close', true)}</div>`);
+      renderAudioControls();
+      for (const channel of ['music', 'effects']) {
+        const input = $(`${channel}-volume`);
+        input.addEventListener('input', () => {
+          settings[channel + 'Volume'] = Number(input.value);
+          renderAudioControls();
+          syncAudioLevels();
+        });
+        input.addEventListener('change', () => {
+          saveSettings();
+          if (channel === 'effects') playSound('pick');
+        });
+      }
+    }
+
+    function toggleAudio(channel) {
+      settings[channel] = !settings[channel];
+      unlockAudio();
+      syncAudioLevels();
+      renderAudioControls();
+      saveSettings();
+      if (channel === 'effects' && settings.effects) playSound('pick');
+    }
+
+    function showHelp() {
+      showDialog('help', `
+        <h2 id="dialog-title">${tr('howToPlay')}</h2>
+        <p>${tr(controlCopy('helpIntro'))}</p>
+        <h3>${tr('helpFetchTitle')}</h3><p>${tr(controlCopy('helpFetch'))}</p>
+        <h3>${tr('helpKeysTitle')}</h3><p>${tr(controlCopy('helpKeys'))}</p>
+        <h3>${tr('helpMemoryTitle')}</h3><p>${tr('helpMemory')}</p>
+        <div class="dialog-actions">${actionButton(tr('back'), 'close', true)}</div>`);
+    }
+
+    function showPaths() {
+      showDialog('path', `
+        <h2 id="dialog-title">${tr('pathTitle')}</h2>
+        <p>${tr('pathIntro', { quota: game.level.quota })}</p>
+        <div class="path-options">
+          <button type="button" data-action="row"><span>${tr('rowMajor')}</span><canvas id="row-diagram" width="124" height="42" aria-hidden="true"></canvas><small>${tr('rowExample')}</small></button>
+          <button type="button" data-action="column"><span>${tr('colMajor')}</span><canvas id="column-diagram" width="124" height="42" aria-hidden="true"></canvas><small>${tr('colExample')}</small></button>
+        </div>
+        <div class="dialog-actions">${actionButton(tr('home'), 'menu')}</div>`);
+      drawPathDiagram($('row-diagram'), 'row');
+      drawPathDiagram($('column-diagram'), 'column');
+    }
+
+    function askReplacement() {
+      // Keep the draw fixed if the keeper backs out to inspect the rack.
+      if (!game.eviction) game.eviction = { index: replacementIndex(game.cache, game.policy), tries: 0 };
+      const list = game.cache.map((entry, index) => {
+        const order = game.policy === 'FIFO' ? entry.inserted : entry.used;
+        const reason = game.policy === 'Random' ? tr('slotNumber', { index: index + 1 }) : tr('orderNumber', { order });
+        return `<button type="button" data-slot="${index}" data-hint="${game.policy === 'Random' && game.eviction.index === index}">${blockLabel(entry.base)}<small>${reason}</small></button>`;
+      }).join('');
+      const hint = game.policy === 'Random' ? tr('randomSlot', { index: game.eviction.index + 1 }) : tr('oldestOrder');
+      showDialog('evict', `
+        <h2 id="dialog-title">${tr('cacheFull', { policy: tr(game.policy) })}</h2>
+        <p>${tr('placeThis', { block: blockLabel(game.request.base) })} ${tr(game.policy + 'Choice')} ${hint}</p>
+        <div class="eviction-grid">${list}</div>
+        <p id="eviction-note" class="dialog-note" aria-live="polite"></p>
+        <div class="dialog-actions">${actionButton(tr('back'), 'cancel-replace')}</div>`);
+    }
+
+    function chooseReplacement(index) {
+      if (index !== game.eviction.index) {
+        game.eviction.tries++;
+        $('eviction-note').textContent = game.eviction.tries > 1
+          ? tr('correctReplacement', { policy: tr(game.policy), block: blockLabel(game.cache[game.eviction.index].base) })
+          : tr(game.policy + 'Choice');
+        return;
+      }
+      game.eviction = null;
+      closeDialog(true);
+      placeBlock(index);
+      refreshMetrics();
+    }
+
+    function pauseGame() {
+      if (modal === 'pause') { closeDialog(true); return; }
+      if (modal || game.screen !== 'play') return;
+      showDialog('pause', `
+        <h2 id="dialog-title">${tr('paused')}</h2>
+        <div class="dialog-actions">${actionButton(tr('resume'), 'resume', true)}${actionButton(tr('restart'), 'restart')}${actionButton(tr('home'), 'menu')}</div>`);
+    }
+
+    function finishGame(won, reason) {
+      game.screen = 'ended';
+      game.won = won;
+      clearControls();
+      syncScreen();
+      game.player.moving = false;
+      setCpuPose(won ? 'happy' : 'worry', 5);
+      setPlayerPose(won ? 'cheer' : 'surprised', 2);
+      const { hitRate, missRate, amat } = stats();
+      playSound(won ? 'win' : 'gameover');
+      refreshMetrics();
+      showDialog('end', `
+        <h2 id="dialog-title">${tr(won ? 'won' : 'lost')}</h2>
+        <p>${reason}</p>
+        <dl class="final-stats">
+          <div><dt>${tr('finalScore')}</dt><dd class="gold">${game.score}</dd></div>
+          <div><dt>${tr('statHits', { count: game.hits })}</dt><dd class="hit">${percent(hitRate)}</dd></div>
+          <div><dt>${tr('statMisses', { count: game.misses })}</dt><dd class="miss">${percent(missRate)}</dd></div>
+          <div><dt>AMAT</dt><dd class="amat">${amat.toFixed(1)} ${tr('cycles')}</dd></div>
+        </dl>
+        <div class="dialog-actions">${actionButton(tr('playAgain'), 'restart', true)}${actionButton(tr('home'), 'menu')}</div>`);
+    }
+
+    function startGame() {
+      closeDialog();
+      unlockAudio();
+      game = makeGame();
+      syncScreen();
+      refreshMetrics();
+      drawGraph();
+      window.scrollTo(0, 0);
+      arena.focus({ preventScroll: true });
+      if (game.mode === 'locality') showPaths();
+    }
+
+    function goToMenu(focusStart = true) {
+      closeDialog();
+      game = makeGame(true);
+      syncScreen();
+      refreshMenu();
+      if (focusStart) $('start').focus({ preventScroll: true });
+    }
+
+    function syncScreen() {
+      const home = game.screen === 'menu';
+      $('game').dataset.screen = game.screen;
+      for (const id of ['menu', 'welcome', 'languages']) $(id).hidden = !home;
+      for (const id of ['metrics', 'action', 'play-dock', 'pause']) $(id).hidden = home;
+      arena.tabIndex = home ? -1 : 0;
+      syncViewport();
+    }
+
+    function syncViewport() {
+      const touch = hasTouchControls();
+      const zoomed = game.screen !== 'menu' && portraitWindow.matches;
+      const portraitWidth = innerHeight < 670 ? 344 : innerHeight <= 740 ? 312 : 276;
+      const width = zoomed ? portraitWidth : worldWidth;
+      $('game').dataset.touch = touch;
+      $('touch-controls').hidden = !touch || game.screen !== 'play';
+      $('room-strip').hidden = !zoomed;
+      arena.setAttribute('aria-label', tr(touch ? 'arenaTouchLabel' : 'arenaLabel'));
+      if (arena.width !== width) {
+        arena.width = width;
+        canvas.imageSmoothingEnabled = false;
+        stopPad();
+      }
+    }
+
+    function refreshMenu() {
+      for (const choice of $('modes').querySelectorAll('[data-mode]')) {
+        choice.setAttribute('aria-pressed', choice.dataset.mode === preferences.mode);
+      }
+      const size = preferences.mode === 'locality' ? 4 : preferences.blockSize;
+      $('selected').textContent = [tr(preferences.difficulty), tr(preferences.policy), tr('slots', { count: preferences.capacity }),
+        tr('wordsPerBlock', { words: words(size) })].join(' · ');
+    }
+
+    function paintLanguage() {
+      document.documentElement.lang = settings.locale;
+      document.title = `${tr('title')} · ${tr('subtitle')}`;
+      for (const node of document.querySelectorAll('[data-copy]')) node.textContent = tr(node.dataset.copy);
+      for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', tr(node.dataset.label));
+      for (const node of $('languages').querySelectorAll('[data-language]')) {
+        node.setAttribute('aria-pressed', node.dataset.language === settings.locale);
+      }
+      refreshMenu();
+      paintScenery();
+      drawBrand();
+      if (game) syncViewport();
+    }
+
+    function percent(rate) {
+      return `${Math.round(rate * 100)}%`;
+    }
+
+    function changeText(id, value) {
+      const node = $(id);
+      if (node.textContent !== String(value)) node.textContent = value;
+    }
+
+    function refreshMetrics() {
+      const { hitRate, missRate, amat } = stats();
+      changeText('score', game.score);
+      changeText('time', clockLabel(Math.max(0, Math.ceil(game.level.seconds - game.t))));
+      changeText('hit-rate', percent(hitRate));
+      changeText('miss-rate', percent(missRate));
+      changeText('amat', amat.toFixed(1));
+      changeText('hits', game.hits);
+      changeText('misses', game.misses);
+      const energy = tr('energyLevel', { current: game.energy, total: game.level.energy });
+      const meter = $('energy');
+      if (meter.getAttribute('aria-label') !== energy) {
+        meter.setAttribute('aria-label', energy);
+        meter.innerHTML = Array.from({ length: game.level.energy }, (_, index) => `<i${index < game.energy ? ' class="lit"' : ''}></i>`).join('');
+      }
+      refreshObjective();
+    }
+
+    function refreshObjective() {
+      const request = game.request;
+      const blockButton = $('touch-block');
+      const carrying = request?.phase === 'carry';
+      changeText('touch-block', tr(carrying ? 'put' : 'take'));
+      blockButton.disabled = !request;
+      $('touch-check').disabled = !request || carrying;
+      if (!$('room-strip').hidden) {
+        const room = game.player.x < dividers[0].x ? 'cpu' : game.player.x < dividers[1].x ? 'cache' : 'ram';
+        for (const node of $('room-strip').children) {
+          if (node.dataset.room === room) node.setAttribute('aria-current', 'location');
+          else node.removeAttribute('aria-current');
+        }
+      }
+      let objective = '';
+      let hint = '';
+      let tone = '';
+      if (game.screen !== 'menu') {
+        if (game.boss) {
+          const { resolved, hits, attack } = game.boss;
+          objective = tr('bossProgress', { done: resolved, total: game.level.bossRounds, hits, target: game.level.bossHits });
+          if (attack && request) objective += ` · ${tr(attack)}`;
+        } else if (game.mode === 'boss') {
+          objective = tr('bossGoal', { score: game.level.bossAt, policy: tr(game.policy) });
+        } else {
+          objective = tr('keeperProgress', { done: game.completed, total: game.level.quota, policy: tr(game.policy) });
+          if (game.path) objective += ` · ${tr('localityProgress')}`;
+        }
+        if (game.screen === 'ended') hint = tr('roundComplete');
+        else if (game.note?.until > game.t) ({ text: hint, tone } = game.note);
+        else if (!request) hint = tr('waiting');
+        else if (request.phase === 'lookup') {
+          const address = game.blockSize === 1 ? tr('blockAddress', { block: digits(request.base) })
+            : tr('wordAddress', { word: digits(request.address), block: blockLabel(request.base) });
+          const instruction = atCache() ? controlCopy('checkAtCache') : bankAtPlayer() ? controlCopy('searchRam') : 'goToCache';
+          hint = `${address} · ${tr(instruction, { block: blockLabel(request.base) })}`;
+        } else if (request.phase === 'ram') {
+          hint = tr(controlCopy('searchRam'), { block: blockLabel(request.base) });
+        } else hint = tr(controlCopy('carryToCache'), { block: blockLabel(request.base) });
+      }
+      changeText('objective', objective);
+      changeText('prompt', hint);
+      $('prompt').dataset.tone = tone;
+      $('deadline').hidden = !request || game.screen !== 'play';
+      if (request) {
+        const remaining = Math.max(0, request.due - game.t);
+        $('request-time').value = remaining / request.duration;
+        changeText('request-seconds', tr('seconds', { count: Math.ceil(remaining) }));
+      }
+    }
+
+    $('start').addEventListener('click', startGame);
+    $('help').addEventListener('click', showHelp);
+    $('setup').addEventListener('click', setupDialog);
+    $('pause').addEventListener('click', pauseGame);
+    $('audio-setup').addEventListener('click', showAudio);
+    $('touch-check').addEventListener('click', () => pressTouchAction(lookup));
+    $('touch-block').addEventListener('click', () => pressTouchAction(handleBlock));
+    $('languages').addEventListener('click', event => {
+      const button = event.target.closest('[data-language]');
+      if (!button || button.dataset.language === settings.locale) return;
+      settings.locale = button.dataset.language;
+      saveSettings();
+      paintLanguage();
+    });
+    $('modes').addEventListener('click', event => {
+      const button = event.target.closest('[data-mode]');
+      if (!button || button.dataset.mode === preferences.mode) return;
+      preferences.mode = button.dataset.mode;
+      game = makeGame(true);
+      refreshMenu();
+    });
+    document.addEventListener('pointerdown', unlockAudio, { once: true });
+    document.addEventListener('keydown', unlockAudio, { once: true });
+
+    const dialogActions = {
+      apply: applySetup, close: () => closeDialog(game.screen === 'play'), resume: () => closeDialog(true),
+      'cancel-replace': () => closeDialog(true), menu: goToMenu, restart: startGame,
+      'toggle-music': () => toggleAudio('music'), 'toggle-effects': () => toggleAudio('effects'),
+      row: () => choosePath('row'), column: () => choosePath('column')
+    };
+
+    dialog.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.dataset.slot !== undefined) chooseReplacement(Number(button.dataset.slot));
+      else dialogActions[button.dataset.action]?.();
+    });
+
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      if (modal === 'path' || modal === 'end') goToMenu();
+      else closeDialog(game.screen === 'play');
+    });
+
+    function pressTouchAction(action) {
+      if (modal || game.screen !== 'play') return;
+      unlockAudio();
+      action();
+      if (!modal) arena.focus({ preventScroll: true });
+    }
+
+    function setPadVector(x, y) {
+      if (touchMove.x === x && touchMove.y === y) return;
+      Object.assign(touchMove, { x, y });
+      for (const button of padButtons) {
+        const [dx, dy] = movement[button.dataset.direction];
+        button.toggleAttribute('data-active', dx ? dx === x : dy === y);
+      }
+    }
+
+    function steerPad(event) {
+      if (event.pointerId !== touchMove.pointer) return;
+      const bounds = movePad.getBoundingClientRect();
+      const x = event.clientX - bounds.left - bounds.width / 2;
+      const y = event.clientY - bounds.top - bounds.height / 2;
+      const distance = Math.hypot(x, y);
+      if (distance < bounds.width * .14) setPadVector(0, 0);
+      else setPadVector(Math.abs(x) > distance * .38 ? Math.sign(x) : 0,
+        Math.abs(y) > distance * .38 ? Math.sign(y) : 0);
+    }
+
+    function stopPad() {
+      const pointer = touchMove.pointer;
+      touchMove.pointer = null;
+      setPadVector(0, 0);
+      if (pointer !== null && movePad.hasPointerCapture(pointer)) movePad.releasePointerCapture(pointer);
+    }
+
+    function clearControls() {
+      keys.clear();
+      stopPad();
+    }
+
+    movePad.addEventListener('pointerdown', event => {
+      if (game.screen !== 'play' || modal || touchMove.pointer !== null || event.button !== 0) return;
+      event.preventDefault();
+      touchMove.pointer = event.pointerId;
+      movePad.setPointerCapture(event.pointerId);
+      steerPad(event);
+    });
+    movePad.addEventListener('pointermove', steerPad);
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      movePad.addEventListener(event, pointer => { if (pointer.pointerId === touchMove.pointer) stopPad(); });
+    }
+
+    window.addEventListener('keydown', event => {
+      if (event.code === 'KeyP' && !event.repeat && (modal === 'pause' || !modal && game.screen === 'play')) {
+        event.preventDefault();
+        pauseGame();
+        return;
+      }
+      if (modal || game.screen !== 'play' || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.target instanceof Element && event.target.matches('button, select, input')) return;
+      if (movement[event.code]) {
+        event.preventDefault();
+        keys.add(event.code);
+      }
+      if (['Space', 'Enter', 'KeyE'].includes(event.code)) {
+        event.preventDefault();
+        if (event.repeat) return;
+        if (event.code === 'KeyE') handleBlock();
+        else lookup();
+      }
+    });
+
+    window.addEventListener('keyup', event => keys.delete(event.code));
+    window.addEventListener('blur', clearControls);
+    window.addEventListener('resize', syncViewport);
+    coarsePointer.addEventListener('change', syncViewport);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        clearControls();
+        if (game.screen === 'play' && !modal) pauseGame();
+      }
+      scheduleMusic();
+    });
+
+    // The environment is painted once. The active slots, actors and effects are
+    // redrawn over that backdrop on the same small integer pixel grid.
+    const canvas = arena.getContext('2d', { alpha: false });
+    const scenery = document.createElement('canvas');
+    scenery.width = worldWidth;
+    scenery.height = arena.height;
+    canvas.imageSmoothingEnabled = false;
+    const graph = $('graph').getContext('2d');
+    const colors = {
+      outline: '#15202b', cream: '#f0dfc4', gold: '#deb27b', copper: '#ad7453',
+      light: '#a0cfcc', moss: '#aace88', clay: '#eda28b', dark: '#101923',
+      edge: '#263541', wall: '#59616a', wallTop: '#93908a', wallLight: '#b5a999',
+      floor: ['#434b5a', '#454e5d', '#48505d', '#464c5a', '#495261', '#424b59'],
+      lightWood: '#aa8565', darkWood: '#523c37', rack: '#365b61', rackFace: '#29434b'
+    };
+    const glyphs = {
+      A: '01110/11011/11011/11111/11011/11011/11011', B: '11110/11011/11011/11110/11011/11011/11110',
+      C: '01111/11000/11000/11000/11000/11000/01111', D: '11110/11011/11011/11011/11011/11011/11110',
+      E: '11111/11000/11000/11110/11000/11000/11111', F: '11111/11000/11000/11110/11000/11000/11000',
+      G: '01111/11000/11000/11011/11011/11011/01111', H: '11011/11011/11011/11111/11011/11011/11011',
+      I: '11111/00100/00100/00100/00100/00100/11111', J: '00111/00011/00011/00011/11011/11011/01110',
+      K: '11011/11011/11110/11100/11110/11011/11011', L: '11000/11000/11000/11000/11000/11000/11111',
+      M: '10001/11011/11111/10101/11011/11011/11011', N: '11001/11101/11101/11111/11011/11011/11001',
+      O: '01110/11011/11011/11011/11011/11011/01110', P: '11110/11011/11011/11110/11000/11000/11000',
+      Q: '01110/11011/11011/11011/11011/11110/01101', R: '11110/11011/11011/11110/11100/11010/11011',
+      S: '01111/11000/11000/01110/00011/00011/11110', T: '11111/00100/00100/00100/00100/00100/00100',
+      U: '11011/11011/11011/11011/11011/11011/01110', V: '11011/11011/11011/11011/11011/01110/00100',
+      W: '11011/11011/11011/10101/11111/11011/10001', X: '11011/11011/01110/00100/01110/11011/11011',
+      Y: '11011/11011/01110/00100/00100/00100/00100', Z: '11111/00011/00110/01100/11000/11000/11111',
+      0: '01110/11011/11011/11011/11011/11011/01110', 1: '00100/01100/00100/00100/00100/00100/01110',
+      2: '01110/10011/00011/00110/01100/11000/11111', 3: '11110/00011/00011/01110/00011/00011/11110',
+      4: '11011/11011/11011/11111/00011/00011/00011', 5: '11111/11000/11000/11110/00011/00011/11110',
+      6: '01110/11000/11000/11110/11011/11011/01110', 7: '11111/00011/00110/00110/01100/01100/01100',
+      8: '01110/11011/11011/01110/11011/11011/01110', 9: '01110/11011/11011/01111/00011/00011/01110',
+      '-': '00000/00000/00000/11111/00000/00000/00000', '+': '00000/00100/00100/11111/00100/00100/00000',
+      '!': '00100/00100/00100/00100/00100/00000/00100', '/': '00001/00011/00010/00100/01000/11000/10000',
+      'Ә': '01110/00011/00011/11111/11011/11011/01110', 'Б': '11111/11000/11000/11110/11011/11011/11110',
+      'Г': '11111/11000/11000/11000/11000/11000/11000', 'Ғ': '01111/01100/01100/11110/01100/01100/01100',
+      'Д': '00110/01010/01010/01010/01010/11111/10001', 'Ё': '01010/00000/11111/11000/11110/11000/11111',
+      'Ж': '10101/10101/01110/00100/01110/10101/10101', 'З': '01110/10011/00011/00110/00011/10011/01110',
+      'И': '10001/10011/10011/10101/11001/11001/10001', 'Й': '01010/00100/10001/10011/10101/11001/10001',
+      'Қ': '10010/10100/11000/11100/10100/10011/00001', 'Л': '00111/01011/01011/01011/01011/01011/11011',
+      'Ң': '11010/11010/11010/11110/11010/11011/00001', 'Ө': '01110/11011/11011/11111/11011/11011/01110',
+      'П': '11111/11011/11011/11011/11011/11011/11011', 'У': '11011/11011/11011/01111/00011/00011/11110',
+      'Ұ': '11011/01010/01110/00100/11111/00100/00100', 'Ү': '11011/11011/01010/01110/00100/00100/00100',
+      'Ф': '00100/01110/10101/10101/10101/01110/00100', 'Һ': '11000/11000/11000/11110/11011/11011/11011',
+      'Ц': '10010/10010/10010/10010/10010/11111/00001', 'Ч': '11011/11011/11011/01111/00011/00011/00011',
+      'Ш': '10101/10101/10101/10101/10101/10101/11111', 'Щ': '10101/10101/10101/10101/10101/11111/00001',
+      'Ъ': '11100/01100/01100/01110/01101/01101/01110', 'Ы': '10001/10001/10001/11001/10101/10101/11001',
+      'Ь': '11000/11000/11000/11110/11011/11011/11110', 'Э': '01110/10011/00011/01111/00011/10011/01110',
+      'Ю': '10110/11001/11001/11001/11001/11001/10110', 'Я': '01111/11011/11011/01111/01101/11001/11001'
+    };
+    // Latin and Cyrillic letters with the same silhouette share their pixels.
+    for (const [letter, source] of Object.entries({ А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X', І: 'I' })) {
+      glyphs[letter] = glyphs[source];
+    }
+    const glyphRows = Object.fromEntries(Object.entries(glyphs).map(([char, pixels]) => [char, pixels.split('/')]));
+    const compactDigits = {
+      0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010', '010', '111'],
+      2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '111', '001', '111'],
+      4: ['101', '101', '111', '001', '001'], 5: ['111', '100', '111', '001', '111'],
+      6: ['111', '100', '111', '101', '111'], 7: ['111', '001', '010', '010', '010'],
+      8: ['111', '101', '111', '101', '111'], 9: ['111', '101', '111', '001', '111'],
+      '-': ['000', '000', '111', '000', '000']
+    };
+
+    function pixel(ctx, color, x, y, width, height) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), width, height);
+    }
+
+    function steppedBox(ctx, x, y, w, h, color, radius = 1) {
+      pixel(ctx, color, x + radius, y, w - radius * 2, h);
+      pixel(ctx, color, x, y + radius, w, h - radius * 2);
+    }
+
+    // Bresenham lines also keep the diagonal console traces and limbs on-grid.
+    function line(ctx, color, x, y, toX, toY, width = 1) {
+      x = Math.round(x); y = Math.round(y); toX = Math.round(toX); toY = Math.round(toY);
+      const dx = Math.abs(toX - x);
+      const dy = -Math.abs(toY - y);
+      const sx = x < toX ? 1 : -1;
+      const sy = y < toY ? 1 : -1;
+      const offset = Math.floor(width / 2);
+      let error = dx + dy;
+      ctx.fillStyle = color;
+      for (;;) {
+        ctx.fillRect(x - offset, y - offset, width, width);
+        if (x === toX && y === toY) break;
+        const doubled = 2 * error;
+        if (doubled >= dy) { error += dy; x += sx; }
+        if (doubled <= dx) { error += dx; y += sy; }
+      }
+    }
+
+    function letters(ctx, value, x, y, color, scale = 1, align = 'left') {
+      const text = String(value).toUpperCase();
+      if (align === 'center') x = Math.round(x - (text.length * 6 - 1) * scale / 2);
+      ctx.fillStyle = color;
+      for (const char of text) {
+        glyphRows[char]?.forEach((row, dy) => {
+          for (let dx = 0; dx < row.length; dx++) {
+            if (row[dx] === '1') ctx.fillRect(x + dx * scale, y + dy * scale, scale, scale);
+          }
+        });
+        x += 6 * scale;
+      }
+    }
+
+    function drawBrand() {
+      const title = $('title-art').getContext('2d');
+      title.clearRect(0, 0, title.canvas.width, title.canvas.height);
+      letters(title, tr('title'), 41, 4, '#6d4f3d', 1, 'center');
+      letters(title, tr('title'), 40, 3, '#c08b52', 1, 'center');
+      letters(title, tr('title'), 40, 2, '#e8bc78', 1, 'center');
+      const trace = $('traces').getContext('2d');
+      steppedBox(trace, 8, 5, 22, 22, '#536471', 2);
+      steppedBox(trace, 11, 8, 16, 16, '#212d37', 2);
+      steppedBox(trace, 14, 11, 10, 10, '#334350', 1);
+      for (let i = 0; i < 4; i++) {
+        pixel(trace, '#916e54', 5, 8 + i * 5, 3, 2);
+        pixel(trace, '#916e54', 30, 8 + i * 5, 3, 2);
+        pixel(trace, '#916e54', 11 + i * 5, 2, 2, 3);
+        pixel(trace, '#916e54', 11 + i * 5, 27, 2, 3);
+      }
+      for (const [start, mid, end, height] of [[12, 47, 119, 6], [18, 66, 102, 25], [23, 53, 79, 29]]) {
+        line(trace, '#4b5d6a', 34, start, mid, start);
+        line(trace, '#4b5d6a', mid, start, mid + 6, height);
+        line(trace, '#4b5d6a', mid + 6, height, end, height);
+        steppedBox(trace, end, height - 2, 4, 5, '#72828a');
+      }
+    }
+
+    function drawInterfaceMarks() {
+      const play = $('play-mark').getContext('2d');
+      for (let row = 1; row < 12; row++) pixel(play, '#352819', 2, row, 1 + Math.floor(Math.min(row - 1, 11 - row) * 1.8), 1);
+      const gear = $('gear-mark').getContext('2d');
+      steppedBox(gear, 2, 2, 12, 12, colors.cream, 3);
+      pixel(gear, colors.cream, 6, 0, 4, 16);
+      pixel(gear, colors.cream, 0, 6, 16, 4);
+      for (const x of [2, 11]) for (const y of [2, 11]) pixel(gear, colors.cream, x, y, 3, 3);
+      steppedBox(gear, 5, 5, 6, 6, '#24323e', 2);
+      for (const mode of ['keeper', 'locality', 'boss']) {
+        const ctx = document.querySelector(`[data-mode="${mode}"] canvas`).getContext('2d');
+        steppedBox(ctx, 0, 0, 20, 20, '#414e54', 2);
+        steppedBox(ctx, 1, 1, 18, 18, '#16222b', 2);
+        if (mode === 'keeper') {
+          for (const row of [4, 11]) for (const col of [4, 11]) steppedBox(ctx, col, row, 5, 5, row + col === 8 ? colors.gold : '#799e96');
+        } else if (mode === 'locality') {
+          for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) pixel(ctx, row === 1 ? '#acccad' : '#567176', 4 + col * 5, 4 + row * 5, 3, 3);
+        } else {
+          for (const [x, y] of [[9, 3], [9, 15], [3, 9], [15, 9], [5, 5], [14, 5], [5, 14], [14, 14]]) line(ctx, '#9b7181', 10, 10, x, y, 2);
+          steppedBox(ctx, 5, 5, 10, 10, '#a27d87', 3);
+          pixel(ctx, '#42313f', 7, 8, 2, 2);
+          pixel(ctx, '#42313f', 11, 8, 2, 2);
+        }
+      }
+    }
+
+    function drawRoomSign(ctx, center, label) {
+      const width = label.length * 6 + 18;
+      const x = center - Math.floor(width / 2);
+      steppedBox(ctx, x - 1, 8, width + 2, 17, '#1a242e', 2);
+      steppedBox(ctx, x, 8, width, 15, '#82776c', 2);
+      steppedBox(ctx, x + 2, 10, width - 4, 11, '#293644');
+      pixel(ctx, '#b2a18a', x + 3, 9, width - 6, 1);
+      pixel(ctx, '#bdb29b', x + 4, 14, 1, 1);
+      pixel(ctx, '#bdb29b', x + width - 5, 14, 1, 1);
+      letters(ctx, label, center, 12, colors.cream, 1, 'center');
+    }
+
+    function lamp(ctx, x, y, width) {
+      pixel(ctx, '#252a30', x - 1, y - 1, width + 2, 5);
+      pixel(ctx, '#7b6b5e', x, y, width, 3);
+      pixel(ctx, '#ddb485', x + 1, y, width - 2, 2);
+      pixel(ctx, '#ead1a2', x + 2, y, width - 4, 1);
+    }
+
+    function vent(ctx, x, y) {
+      pixel(ctx, '#323d4b', x + 1, y + 2, 17, 11);
+      pixel(ctx, '#798087', x, y, 17, 11);
+      pixel(ctx, '#293440', x + 1, y + 1, 15, 9);
+      for (let i = 0; i < 5; i++) pixel(ctx, '#56616e', x + 2 + 3 * i, y + 2, 1, 7);
+    }
+
+    function divider(ctx, { x, y, w, h }) {
+      pixel(ctx, '#353d4b', x + 4, y + 6, w + 2, h + 4);
+      pixel(ctx, colors.outline, x, y, w, h + 4);
+      pixel(ctx, colors.wall, x + 1, y, w - 2, h);
+      pixel(ctx, '#767883', x + 1, y, 2, h);
+      for (let row = y + 10; row < y + h - 5; row += 20) {
+        pixel(ctx, '#343f4c', x + 1, row, w - 2, 1);
+        pixel(ctx, '#86858a', x + 1, row + 1, w - 2, 1);
+      }
+      for (const row of [70, 113]) {
+        pixel(ctx, '#33353a', x + 1, row, w - 2, 9);
+        line(ctx, '#bf985f', x + 2, row + 7, x + 7, row + 2, 2);
+      }
+      steppedBox(ctx, x - 1, y + h - 5, w + 2, 8, '#383f4b');
+      pixel(ctx, '#92928e', x + 1, y + h - 4, w - 2, 2);
+      pixel(ctx, '#71717b', x, y + h - 2, w, 3);
+    }
+
+    function crate(ctx, x, y, tone) {
+      const shades = {
+        clay: ['#584043', '#8d6257', '#b4816b', '#ca9a7e'],
+        steel: ['#303e50', '#526c7d', '#74909b', '#a0aeb1'],
+        wood: ['#514039', '#816a56', '#af9171', '#c0a488']
+      }[tone];
+      pixel(ctx, '#262c32', x + 1, y + 1, 17, 13);
+      pixel(ctx, shades[0], x, y + 3, 16, 10);
+      pixel(ctx, shades[1], x + 1, y + 4, 14, 8);
+      line(ctx, shades[0], x + 2, y + 5, x + 12, y + 11);
+      line(ctx, shades[0], x + 12, y + 5, x + 2, y + 11);
+      pixel(ctx, shades[2], x + 2, y, 15, 4);
+      pixel(ctx, shades[3], x + 3, y, 12, 1);
+      pixel(ctx, shades[0], x + 7, y + 1, 4, 1);
+      pixel(ctx, shades[0], x + 15, y + 4, 2, 9);
+    }
+
+    function drawBank(ctx, bank, index) {
+      const { x, y, w, h } = bank;
+      steppedBox(ctx, x + 2, y + 6, w + 2, h + 1, '#353943', 2);
+      steppedBox(ctx, x, y, w, h, '#26323b', 2);
+      pixel(ctx, '#6a5448', x + 2, y + 2, w - 4, 15);
+      pixel(ctx, '#41383a', x + 4, y + 4, w - 8, 11);
+      const rot = ['clay', 'wood', 'steel'];
+      for (let column = 0; column < 3; column++) crate(ctx, x + 7 + 19 * column, y + 3, rot[(index + column) % 3]);
+      pixel(ctx, colors.lightWood, x + 1, y + 15, w - 2, 2);
+      pixel(ctx, colors.darkWood, x + 1, y + 17, w - 2, 4);
+      for (const side of [x + 1, x + w - 4]) {
+        pixel(ctx, '#a59a89', side, y + 1, 3, 19);
+        pixel(ctx, '#58525a', side + 2, y + 3, 1, 16);
+        pixel(ctx, '#d0b286', side, y + 15, 3, 1);
+      }
+      steppedBox(ctx, x + 16, y + 16, w - 32, 9, '#2d3942');
+      letters(ctx, `${digits(bank.low)}-${digits(bank.high)}`, x + w / 2, y + 17, colors.cream, 1, 'center');
+    }
+
+    function drawRackFrame(ctx) {
+      const { x, y, w, h } = rack;
+      steppedBox(ctx, x + 2, y + 5, w + 3, h + 1, '#343c48', 3);
+      steppedBox(ctx, x, y, w, h, '#20303a', 3);
+      pixel(ctx, '#65817a', x + 5, y + 1, w - 10, 3);
+      pixel(ctx, '#52706c', x + 2, y + 4, w - 4, 6);
+      pixel(ctx, colors.rackFace, x + 5, y + 10, w - 10, h - 14);
+      pixel(ctx, '#273d45', x + 8, y + 11, w - 16, h - 21);
+      for (const side of [x + 1, x + w - 7]) {
+        pixel(ctx, '#58766f', side, y + 8, 6, h - 14);
+        pixel(ctx, '#78918a', side, y + 9, 1, h - 16);
+        pixel(ctx, '#93b299', side + 1, y + 29, 2, 13);
+        pixel(ctx, '#93b299', side + 1, y + 57, 2, 13);
+        steppedBox(ctx, side - 1, y + h - 10, 8, 8, '#556f71');
+        pixel(ctx, '#a09b87', side + 2, y + h - 8, 2, 2);
+      }
+      pixel(ctx, '#779083', x + 8, y + h - 8, w - 16, 2);
+      pixel(ctx, '#466b6d', x + 8, y + h - 6, w - 16, 3);
+      for (const offset of [14, 58, 105]) lamp(ctx, x + offset, y + 6, 14);
+      for (const offset of [21, 35, 98, 126]) pixel(ctx, '#988875', x + offset, y + 2, 3, 1);
+    }
+
+    function paintScenery() {
+      const ctx = scenery.getContext('2d', { alpha: false });
+      pixel(ctx, '#111b24', 0, 0, scenery.width, scenery.height);
+      pixel(ctx, '#343e4a', 7, 19, 506, 177);
+      for (let row = 0; row < 13; row++) {
+        for (let col = 0; col < 36; col++) {
+          const x = 8 + col * 14;
+          const y = 16 + row * 14;
+          const tone = (row * 47 + col * 17 + row * col * 5) % colors.floor.length;
+          pixel(ctx, colors.floor[tone], x, y, 13, 13);
+          pixel(ctx, '#4e5663', x + 1, y + 1, 11, 1);
+          if ((row * 11 + col * 13) % 47 === 0) pixel(ctx, '#54606c', x + 3, y + 9, 4, 1);
+        }
+      }
+      pixel(ctx, '#323d49', 10, 21, 500, 9);
+      pixel(ctx, '#293541', 8, 5, 503, 18);
+      for (let col = 0; col < 26; col++) {
+        const x = 5 + col * 20;
+        pixel(ctx, colors.wallTop, x, 3, 19, 5);
+        pixel(ctx, colors.wallLight, x + 1, 3, 17, 1);
+        pixel(ctx, '#62636b', x, 8, 19, 3);
+        pixel(ctx, '#43505d', x, 191, 19, 10);
+        pixel(ctx, colors.wallTop, x + 1, 191, 18, 3);
+        pixel(ctx, '#5c626c', x + 1, 194, 18, 2);
+        pixel(ctx, '#25313d', x + 1, 199, 18, 2);
+      }
+      for (const edge of [3, 510]) {
+        pixel(ctx, '#1b2833', edge, 8, 7, 185);
+        for (let row = 0; row < 10; row++) {
+          pixel(ctx, '#797980', edge + 1, 9 + row * 18, 4, 17);
+          pixel(ctx, '#9a918a', edge + 1, 9 + row * 18, 1, 15);
+        }
+      }
+      for (const x of [22, 114, 160, 305, 351, 480]) lamp(ctx, x, 16, 12);
+      for (const x of [39, 121, 175, 289, 352, 478]) lamp(ctx, x, 194, 13);
+      for (const x of [24, 99, 351, 488]) vent(ctx, x, 175);
+      for (const box of dividers) divider(ctx, box);
+      drawRoomSign(ctx, 73, tr('cpuSign'));
+      drawRoomSign(ctx, 239, tr('cacheSign'));
+      drawRoomSign(ctx, 422, tr('ramSign'));
+      drawRackFrame(ctx);
+      banks.forEach((bank, index) => drawBank(ctx, bank, index));
+    }
+
+    function slotBox(index) {
+      return { x: 174 + index % 4 * 34, y: 61 + Math.floor(index / 4) * 34, w: 29, h: 29 };
+    }
+
+    function outlineBox(ctx, x, y, w, h, color) {
+      pixel(ctx, color, x + 1, y, w - 2, 1);
+      pixel(ctx, color, x + 1, y + h - 1, w - 2, 1);
+      pixel(ctx, color, x, y + 1, 1, h - 2);
+      pixel(ctx, color, x + w - 1, y + 1, 1, h - 2);
+    }
+
+    function drawSlots(ctx, time) {
+      const previewBase = blockBase(12, game.blockSize);
+      for (let index = 0; index < 8; index++) {
+        const { x, y, w, h } = slotBox(index);
+        const delivering = game.delivery?.index === index && time < game.delivery.arrives;
+        const block = delivering ? game.delivery.previous : game.cache[index];
+        const locked = index >= game.cache.length;
+        const flash = game.slotFlash?.index === index && (game.slotFlash.from ?? 0) <= time && game.slotFlash.until > time;
+        const preview = game.screen === 'menu' && block?.base === previewBase;
+        const conflict = game.request && game.boss?.affected.includes(index);
+        let rim = block ? '#748780' : '#4c6067';
+        if (locked) rim = '#3e5056';
+        if (flash || preview) rim = '#9eba7e';
+        if (conflict) rim = '#bb826c';
+        steppedBox(ctx, x, y + 1, w, h, '#1a2b34', 2);
+        steppedBox(ctx, x, y, w, h - 2, rim, 2);
+        steppedBox(ctx, x + 2, y + 2, w - 4, h - 6, '#253843', 2);
+        pixel(ctx, '#202f39', x + 4, y + 5, w - 8, 13);
+        if (flash || preview) {
+          pixel(ctx, '#354f42', x + 3, y + 4, w - 6, 15);
+          pixel(ctx, '#6f905e', x + 2, y + 3, w - 4, 1);
+        }
+        const id = block ? blockLabel(block.base) : locked ? 'X' : '--';
+        const ink = flash || preview ? '#e1e9b8' : block ? colors.cream : '#829398';
+        if (block && game.blockSize > 1) {
+          for (let digit = 0; digit < id.length; digit++) {
+            compactDigits[id[digit]].forEach((row, dy) => {
+              for (let dx = 0; dx < 3; dx++) {
+                if (row[dx] === '1') pixel(ctx, ink, x + 5 + digit * 4 + dx, y + 9 + dy, 1, 1);
+              }
+            });
+          }
+        } else letters(ctx, id, x + w / 2, y + 8, ink, 1, 'center');
+        for (let led = 0; led < 3; led++) pixel(ctx, block ? (flash || preview ? colors.moss : '#8ca99b') : '#465b62', x + 8 + led * 5, y + 22, 3, 2);
+      }
+      if (game.screen === 'play' && atCache() && game.request?.phase !== 'ram') {
+        pixel(ctx, '#a7bea1', rack.x + 15, 141, rack.w - 30, 1);
+      }
+    }
+
+    function shadow(ctx, x, y, size) {
+      steppedBox(ctx, x - size, y - 1, size * 2 + 4, 5, '#343b47', 2);
+      steppedBox(ctx, x - size + 2, y, size * 2, 3, '#2a343f');
+    }
+
+    function poseAt(pose, time) {
+      if (!pose || time >= pose.until) return { kind: 'idle', progress: 0 };
+      return { kind: pose.kind, progress: Math.max(0, (time - pose.began) / (pose.until - pose.began)) };
+    }
+
+    function drawCpu(ctx, time, position = cpuSpot, scale = 1) {
+      const { x, y } = position;
+      let mood = poseAt(game.cpu, time);
+      if (game.screen === 'menu') {
+        const beat = time % 5.4;
+        mood = beat < 1.4 ? { kind: 'call', progress: beat / 1.4 } : { kind: 'happy', progress: 0 };
+      }
+      if (mood.kind === 'idle' && game.request?.phase === 'ram') mood.kind = 'worry';
+      const speaking = mood.kind === 'call';
+      const happy = mood.kind === 'happy';
+      const worry = mood.kind === 'worry';
+      const alert = mood.kind === 'alert';
+      const wave = reduceMotion.matches ? 0 : Math.sin(mood.progress * Math.PI);
+      const bob = reduceMotion.matches ? 0 : Math.round(Math.sin(time * 2.7) * .65 + (speaking ? -wave : 0));
+      const surprise = worry ? Math.round(wave) : 0;
+      const antenna = reduceMotion.matches ? 0 : Math.round(Math.sin(time * 2.2) * 1.3);
+      const reach = speaking ? Math.round(5 * wave) : happy ? 2 : 0;
+      const idleArm = reduceMotion.matches ? 0 : Math.round(Math.sin(time * 2.7));
+      const lift = speaking || alert ? Math.round(8 * wave) : happy ? 5 + idleArm : worry ? -2 + idleArm : idleArm;
+      shadow(ctx, x + 1, y, Math.round(22 * scale));
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y + bob));
+      ctx.scale(scale, scale);
+
+      // The arm is drawn as three articulated links with a two-finger claw.
+      line(ctx, colors.outline, 17, -16, 25, -15 - lift / 2, 7);
+      line(ctx, '#7c756a', 18, -17, 25, -16 - lift / 2, 4);
+      line(ctx, colors.outline, 25, -15 - lift / 2, 30 + reach, -21 - lift, 6);
+      line(ctx, '#a3947c', 25, -16 - lift / 2, 30 + reach, -22 - lift, 3);
+      steppedBox(ctx, 23, -17 - lift / 2, 5, 5, '#6a665f');
+      const wristX = 31 + reach;
+      const wristY = -22 - lift;
+      line(ctx, colors.outline, wristX, wristY, wristX + 4, wristY - 4, 4);
+      line(ctx, colors.outline, wristX, wristY, wristX + 5, wristY + 3 - (speaking ? 2 : 0), 4);
+      line(ctx, '#c2a383', wristX, wristY - 1, wristX + 4, wristY - 4, 2);
+      line(ctx, '#b59577', wristX + 1, wristY + 1, wristX + 5, wristY + 2 - (speaking ? 2 : 0), 2);
+
+      for (const foot of [-14, 8]) {
+        steppedBox(ctx, foot, -7, 8, 8, colors.outline);
+        pixel(ctx, '#6c7376', foot + 1, -8, 5, 5);
+        steppedBox(ctx, foot - 1, -4, 9, 5, '#a67d60');
+        pixel(ctx, '#c39770', foot, -4, 7, 1);
+      }
+      for (let pin = 0; pin < 4; pin++) {
+        const pinY = -32 + pin * 6;
+        steppedBox(ctx, -24, pinY, 10, 5, colors.outline);
+        pixel(ctx, '#b67d56', -23, pinY + 1, 7, 3);
+        pixel(ctx, '#e3ad75', -22, pinY + 1, 5, 1);
+      }
+      steppedBox(ctx, -18, -40, 38, 36, colors.outline, 3);
+      steppedBox(ctx, -17, -39, 33, 9, '#b4a492', 3);
+      pixel(ctx, '#e5d4b8', -13, -38, 27, 2);
+      steppedBox(ctx, -17, -34, 36, 28, '#c7ae8e', 3);
+      steppedBox(ctx, -14, -34, 33, 28, '#dfc8a7', 3);
+      pixel(ctx, '#ae8c74', -11, -8, 25, 2);
+      pixel(ctx, '#f1dbc0', -11, -34, 25, 2);
+      for (const stud of [[-10, -31], [13, -31], [-10, -11], [13, -11]]) {
+        pixel(ctx, '#8f796b', stud[0], stud[1], 2, 2);
+        pixel(ctx, '#f0d8b8', stud[0], stud[1], 1, 1);
+      }
+
+      steppedBox(ctx, -10, -29, 24, 17, '#846f62', 2);
+      steppedBox(ctx, -9, -28, 22, 15, '#17282b', 2);
+      pixel(ctx, '#294144', -7, -27, 17, 1);
+      const blink = time % 4.23 > 4.08;
+      const eye = worry ? '#e8b391' : '#c6db9d';
+      for (const eyeX of [-5, 5]) {
+        if (blink) pixel(ctx, eye, eyeX, -21, 4, 1);
+        else if (happy) {
+          pixel(ctx, eye, eyeX + 1, -24, 2, 1);
+          pixel(ctx, eye, eyeX, -23, 1, 3);
+          pixel(ctx, eye, eyeX + 3, -23, 1, 3);
+        } else {
+          pixel(ctx, eye, eyeX, -24 - surprise, 4, 4 + surprise);
+          pixel(ctx, '#f1e4be', eyeX, -24 - surprise, 2, 1);
+          if (worry) pixel(ctx, '#17282b', eyeX + (eyeX < 0 ? 0 : 3), -24 - surprise, 1, 1);
+        }
+      }
+      if (speaking && Math.floor(time * 10) % 2 === 0) steppedBox(ctx, 0, -19, 4, 4, '#92ab83');
+      else if (worry) {
+        pixel(ctx, '#d8a98c', 0, -18, 4, 1);
+        pixel(ctx, '#d8a98c', -1, -17, 1, 1);
+        pixel(ctx, '#d8a98c', 4, -17, 1, 1);
+      } else {
+        pixel(ctx, '#8eac85', 0, -17, 4, 1);
+        if (happy) {
+          pixel(ctx, '#a5be95', -1, -18, 1, 1);
+          pixel(ctx, '#a5be95', 4, -18, 1, 1);
+        }
+      }
+
+      pixel(ctx, '#664d42', -10, -12, 2, 1);
+      pixel(ctx, '#8e7562', 9, -10, 3, 1);
+      pixel(ctx, '#a47b5f', -7, -40, 5, 2);
+      pixel(ctx, '#75695c', -3, -39, 6, 3);
+      line(ctx, colors.outline, 0, -39, 0, -45, 4);
+      line(ctx, colors.outline, 0, -45, 8 + antenna, -49 - lift / 4, 4);
+      line(ctx, '#b78f69', 0, -40, 0, -45, 2);
+      line(ctx, '#c1a17d', 0, -45, 8 + antenna, -49 - lift / 4, 2);
+      steppedBox(ctx, 6 + antenna, -51 - lift / 4, 6, 5, colors.outline);
+      steppedBox(ctx, 7 + antenna, -50 - lift / 4, 4, 3, speaking || alert ? '#f1ca81' : happy ? '#abc88c' : '#bc9972');
+      ctx.restore();
+    }
+
+    function drawBoot(ctx, x, y) {
+      steppedBox(ctx, x - 2, y - 5, 7, 7, colors.outline);
+      pixel(ctx, '#96724f', x - 1, y - 3, 5, 4);
+      pixel(ctx, '#be9966', x, y - 3, 3, 1);
+      pixel(ctx, '#4e413b', x - 1, y + 1, 6, 1);
+    }
+
+    function drawKeeper(ctx, time, player = game.player, scale = 1) {
+      let pose = poseAt(player.pose, time);
+      if (game.screen === 'menu' && time % 5.4 < 1.35) pose = { kind: 'wave', progress: (time % 5.4) / 1.35 };
+      const lively = !reduceMotion.matches;
+      const moving = lively && player.moving;
+      const stride = moving ? Math.sin(player.step) : 0;
+      const pulse = lively ? Math.sin(pose.progress * Math.PI) : 0;
+      const cheer = pose.kind === 'cheer';
+      const wave = pose.kind === 'wave';
+      const surprised = pose.kind === 'surprised';
+      const lifting = pose.kind === 'lift';
+      const placing = pose.kind === 'place';
+      const carrying = game.request?.phase === 'carry';
+      const back = player.direction === 'up' && !cheer && !wave;
+      const front = player.direction === 'down' && !cheer && !wave;
+      const bob = lively ? moving ? -Math.abs(stride) * 1.35 : Math.sin(time * 2.6) * .6 : 0;
+      const posture = (lifting || placing ? 5 * pulse : 0) - (cheer ? 5 * pulse : 0) - (surprised ? 2 * pulse : 0);
+      const reach = lifting ? Math.round(5 * pulse) : 0;
+      const handY = cheer || wave ? -21 - Math.round(pulse * (cheer ? 10 : 6)) : surprised ? -21 : carrying ? -14 + reach : -10 + Math.round(stride * 3) - (placing ? Math.round(pulse * 6) : 0);
+      const handX = cheer || wave ? 10 : carrying || placing ? 12 : 8;
+      const sway = moving ? Math.round(-stride * 2) : lively ? Math.round(Math.sin(time * 2.6)) : 0;
+      shadow(ctx, player.x, player.y, Math.round((carrying ? 11 : 10) * scale));
+      ctx.save();
+      ctx.translate(Math.round(player.x), Math.round(player.y + bob + posture));
+      ctx.scale(player.direction === 'left' ? -scale : scale, scale);
+
+      const farFoot = { x: -4 - stride * (back ? 1 : 3), y: -1 + stride * 2 };
+      const nearFoot = { x: 3 + stride * (back ? 1 : 4), y: -stride * 2 };
+      line(ctx, colors.outline, -3, -10, farFoot.x, farFoot.y - 3, 6);
+      line(ctx, '#3c5661', -3, -10, farFoot.x, farFoot.y - 4, 3);
+      drawBoot(ctx, farFoot.x, farFoot.y);
+      line(ctx, colors.outline, 3, -10, nearFoot.x, nearFoot.y - 3, 6);
+      line(ctx, '#53727a', 3, -10, nearFoot.x, nearFoot.y - 4, 3);
+      drawBoot(ctx, nearFoot.x, nearFoot.y);
+
+      steppedBox(ctx, -7, -23, 13, 16, colors.outline, 2);
+      steppedBox(ctx, -6, -22, 11, 12, '#658389', 2);
+      pixel(ctx, '#41606b', -5, -13, 10, 4);
+      pixel(ctx, '#829891', -4, -21, 3, 8);
+      pixel(ctx, '#85735c', -6, -12, 11, 2);
+      pixel(ctx, '#d1a56d', back ? -4 : 1, -12, 2, 2);
+
+      // The scarf and satchel swing in the opposite phase to the walk.
+      line(ctx, '#653e3d', -4, -24, -10 + sway, -21 + Math.abs(sway), 3);
+      line(ctx, '#ac6758', -4, -24, -10 + sway, -21 + Math.abs(sway), 1);
+      steppedBox(ctx, -7, -25, 13, 4, '#884f49');
+      pixel(ctx, '#c27a63', -4, -24, 8, 1);
+      line(ctx, '#473b35', 2, -22, -7 + sway / 2, -11, 3);
+      line(ctx, '#ad8e68', 2, -22, -7 + sway / 2, -11, 1);
+      steppedBox(ctx, -12 + sway, -14, 8, 8, colors.outline);
+      steppedBox(ctx, -11 + sway, -13, 6, 6, '#ad8b65');
+      pixel(ctx, '#ccb085', -11 + sway, -13, 6, 2);
+      pixel(ctx, '#654e41', -8 + sway, -10, 2, 2);
+      pixel(ctx, '#d1b187', -8 + sway, -10, 1, 1);
+
+      const hair = '#393334';
+      const skin = '#d7a781';
+      const faceLight = '#edbd95';
+      steppedBox(ctx, -8, -35, 17, 13, colors.outline, 2);
+      steppedBox(ctx, -7, -35, 15, 12, hair, 2);
+      if (!back) {
+        steppedBox(ctx, -2, -33, 11, 10, skin, 2);
+        if (front) steppedBox(ctx, -6, -33, 13, 10, skin, 2);
+        pixel(ctx, faceLight, 1, -31, 7, 5);
+        pixel(ctx, '#b78068', -2, -27, 2, 3);
+        pixel(ctx, hair, -5, -32, 5, 3);
+        pixel(ctx, hair, -3, -30, 2, 3);
+        if (!front) pixel(ctx, skin, 8, -28, 2, 2);
+        const blink = time % 3.87 > 3.73;
+        if (cheer || wave) {
+          pixel(ctx, hair, 4, -30, 2, 1);
+          pixel(ctx, hair, 3, -29, 1, 1);
+          pixel(ctx, hair, 6, -29, 1, 1);
+          pixel(ctx, '#754946', 5, -26, 3, 2);
+          pixel(ctx, '#f2ddc1', 5, -26, 2, 1);
+        } else {
+          pixel(ctx, hair, 5, -30, 2, blink ? 1 : 2);
+          if (front) pixel(ctx, hair, -2, -30, 2, blink ? 1 : 2);
+          const mouth = front ? 1 : 6;
+          if (surprised) pixel(ctx, '#653d38', mouth, -26, 2, 2);
+          else pixel(ctx, '#a4695b', mouth, -25, 2, 1);
+        }
+      } else pixel(ctx, '#a67f68', -3, -25, 7, 2);
+
+      steppedBox(ctx, -9, -38, 17, 7, colors.outline, 2);
+      steppedBox(ctx, -8, -37, 15, 6, '#bfad91', 2);
+      pixel(ctx, '#e5d5b9', -5, -37, 10, 2);
+      pixel(ctx, '#8e7c66', -7, -33, 13, 2);
+      if (!back) {
+        pixel(ctx, colors.outline, front ? 0 : 4, -33, 8, 3);
+        pixel(ctx, '#baa78a', front ? 1 : 5, -33, 6, 1);
+        steppedBox(ctx, 1, -36, 5, 4, '#51463c');
+        pixel(ctx, '#739292', 2, -35, 3, 2);
+        pixel(ctx, '#c7d5bf', 3, -35, 1, 1);
+      } else pixel(ctx, '#746451', -2, -33, 4, 2);
+
+      line(ctx, colors.outline, 5, -20, handX, handY + 1, 5);
+      line(ctx, '#899b8e', 5, -20, handX, handY + 1, 3);
+      steppedBox(ctx, handX - 1, handY - 1, 4, 4, skin);
+      if (cheer || wave) pixel(ctx, faceLight, handX + 1, handY - 3, 1, 3);
+      if (carrying) {
+        const liftY = reach + Math.round(Math.abs(stride));
+        steppedBox(ctx, 7, -18 + liftY, 14, 11, colors.outline, 2);
+        pixel(ctx, '#aac0a4', 8, -17 + liftY, 12, 2);
+        pixel(ctx, '#557d7c', 8, -15 + liftY, 12, 6);
+        pixel(ctx, '#bcd4aa', 11, -14 + liftY, 5, 2);
+        pixel(ctx, '#8f775c', 19, -15 + liftY, 1, 6);
+        pixel(ctx, skin, 8, -10 + liftY, 3, 2);
+      }
+      ctx.restore();
+    }
+
+    function drawDelivery(ctx, time) {
+      const delivery = game.delivery;
+      if (!delivery || time >= delivery.arrives) return;
+      const box = slotBox(delivery.index);
+      const progress = (time - delivery.began) / (delivery.arrives - delivery.began);
+      const x = delivery.fromX + (box.x + box.w / 2 - delivery.fromX) * progress;
+      const y = delivery.fromY + (box.y + box.h / 2 - delivery.fromY) * progress - Math.sin(progress * Math.PI) * 7;
+      steppedBox(ctx, Math.round(x) - 4, Math.round(y) - 3, 9, 7, colors.outline);
+      steppedBox(ctx, Math.round(x) - 3, Math.round(y) - 2, 7, 5, '#789c91');
+      pixel(ctx, '#c4d6ab', x - 2, y - 1, 4, 1);
+    }
+
+    function drawBoss(ctx, time) {
+      const boss = game.boss;
+      if (!boss) return;
+      const age = Math.max(0, time - boss.since);
+      const motion = !reduceMotion.matches;
+      const attackAge = time - boss.attackAt;
+      const strike = motion && attackAge >= 0 && attackAge < .74 ? Math.sin(attackAge / .74 * Math.PI) : 0;
+      const reacting = boss.reaction && time - boss.reaction.at < .62;
+      const hurt = reacting && boss.reaction.hit;
+      const grinning = reacting && !boss.reaction.hit;
+      const x = 303 + (motion ? 22 * Math.sin(age * 1.18) : 0) + strike * (boss.attack === 'CONFLICT' ? -22 : 16);
+      const y = 43 + (motion ? 6 * Math.sin(age * 2.3) : 0) + strike * (boss.attack === 'CONFLICT' ? 10 : -7);
+      const breath = motion ? Math.round(Math.sin(age * 6) + strike * 2) : 0;
+      const bulge = breath + (grinning ? 1 : 0) - (hurt ? 2 : 0);
+      const rim = hurt ? '#b68583' : '#88667b';
+      const inner = hurt ? '#8a626b' : '#644d67';
+      shadow(ctx, x, y + 17, 16);
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+
+      // Eight segmented tendrils curl out of phase as the body pulses.
+      for (let index = 0; index < 8; index++) {
+        const angle = index * Math.PI / 4;
+        const curl = motion ? .32 * Math.sin(age * 5.8 + index * 1.73) : 0;
+        const rootX = Math.cos(angle) * 11;
+        const rootY = Math.sin(angle) * 7;
+        const jointX = Math.cos(angle + curl) * (17 + strike * 3);
+        const jointY = Math.sin(angle + curl) * (13 + strike * 3);
+        const tipX = Math.cos(angle + curl * 1.5) * (21 + strike * 5);
+        const tipY = Math.sin(angle + curl * 1.5) * (17 + strike * 4);
+        line(ctx, '#262334', rootX, rootY, jointX, jointY, 5);
+        line(ctx, '#33273d', jointX, jointY, tipX, tipY, 4);
+        line(ctx, inner, rootX, rootY - 1, jointX, jointY - 1, 3);
+        line(ctx, rim, jointX, jointY - 1, tipX, tipY - 1, 2);
+        steppedBox(ctx, Math.round(tipX) - 2, Math.round(tipY) - 2, 4, 4, strike > .7 ? '#c9a88c' : '#a1788a');
+      }
+
+      steppedBox(ctx, -15, -11 - bulge, 30, 24 + bulge, '#272333', 4);
+      steppedBox(ctx, -14, -10 - bulge, 28, 22 + bulge, rim, 4);
+      steppedBox(ctx, -11, -7 - bulge, 24, 17 + bulge, inner, 3);
+      pixel(ctx, '#b08a97', -8, -9 - bulge, 14, 2);
+      pixel(ctx, '#4b3d53', -10, 8, 19, 2);
+      for (const [vx, vy] of [[-10, -5], [7, -6], [10, 3], [-9, 4]]) {
+        const blink = motion && Math.sin(age * 4 + vx * .4) > .55;
+        steppedBox(ctx, vx, vy - bulge / 2, 3, 3, blink ? '#bba297' : '#a87d87');
+      }
+      steppedBox(ctx, -7, -4, 14, 11, '#332838', 2);
+      const blink = motion && age % 3.34 > 3.15;
+      for (const side of [-1, 1]) {
+        const eyeX = side < 0 ? -5 : 2;
+        const glance = motion && Math.sin(age * 3) < 0 ? 0 : 1;
+        if (hurt || blink) pixel(ctx, '#d8b19b', eyeX, -1, 3, 1);
+        else {
+          pixel(ctx, '#e0b397', eyeX, -2, 4, 4);
+          pixel(ctx, '#4b303f', eyeX + glance, -1, 1, 2);
+        }
+      }
+      const jaw = grinning || strike > .5 ? 4 : 3;
+      pixel(ctx, '#c69192', -3, jaw, 6, grinning ? 2 : 1);
+      if (grinning) pixel(ctx, '#ebd0ac', -2, jaw, 4, 1);
+      ctx.restore();
+    }
+
+    function drawBubble(ctx, request, time) {
+      const x = 15;
+      const y = 41;
+      const w = 114;
+      const h = request && game.blockSize > 1 ? 28 : 19;
+      const bob = reduceMotion.matches ? 0 : Math.round(Math.sin(time * 2.3) * .6);
+      steppedBox(ctx, x, y + bob + 1, w, h + 2, colors.outline, 3);
+      steppedBox(ctx, x + 2, y + bob, w - 4, h, '#e7d8bf', 3);
+      pixel(ctx, '#f3e5cd', x + 5, y + bob + 1, w - 10, 1);
+      line(ctx, colors.outline, x + 56, y + bob + h, x + 51, y + bob + h + 6, 4);
+      line(ctx, '#e7d8bf', x + 56, y + bob + h - 1, x + 51, y + bob + h + 4, 3);
+      const label = !request ? tr('bubbleIdle') : game.blockSize === 1 ? tr('bubbleBlock', { block: digits(request.base) })
+        : tr('bubbleWord', { word: digits(request.address) });
+      letters(ctx, label, x + w / 2, y + bob + 6, '#26333b', 1, 'center');
+      if (request && game.blockSize > 1) letters(ctx, tr('bubbleRange', { block: blockLabel(request.base) }), x + w / 2, y + bob + 16, '#43534f', 1, 'center');
+    }
+
+    function drawEffects(ctx, time, cameraLeft) {
+      for (const particle of game.particles) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, (particle.end - time) / particle.life * 2));
+        pixel(ctx, particle.color, particle.x, particle.y, particle.size, particle.size);
+      }
+      ctx.globalAlpha = 1;
+      const effect = game.effect;
+      if (!effect || effect.until <= time) return;
+      const y = 181 - (reduceMotion.matches ? 0 : Math.round(Math.min(8, (time - effect.began) * 9)));
+      const color = effect.tone === 'hit' ? colors.moss : effect.tone === 'miss' ? colors.clay : colors.light;
+      const center = arena.width === worldWidth ? 239 : cameraLeft + arena.width / 2;
+      letters(ctx, effect.label, center + 1, y + 1, '#23323a', 1, 'center');
+      letters(ctx, effect.label, center, y, color, 1, 'center');
+      if (effect.tone === 'hit' && game.combo > 1) letters(ctx, tr('comboFlash', { count: game.combo }), center, y + 9, colors.cream, 1, 'center');
+    }
+
+    function drawArena(time) {
+      canvas.save();
+      const shake = reduceMotion.matches ? 0 : Math.max(0, game.shakeUntil - time) / .28;
+      if (shake) {
+        pixel(canvas, colors.dark, 0, 0, arena.width, arena.height);
+        canvas.translate(Math.round(Math.sin(time * 103) * shake * 3), Math.round(Math.cos(time * 68) * shake * 2));
+      }
+      const cameraLeft = Math.min(worldWidth - arena.width, Math.max(0, Math.round(game.player.x - arena.width / 2)));
+      canvas.translate(-cameraLeft, 0);
+      canvas.drawImage(scenery, 0, 0);
+      drawSlots(canvas, time);
+      if (game.screen === 'menu') {
+        drawCpu(canvas, time, { x: 357, y: 164 }, 1.5);
+        drawKeeper(canvas, time, { ...game.player, x: 450, y: 174, direction: 'left' }, 1.5);
+        canvas.restore();
+        return;
+      }
+      if (game.request && game.request.phase !== 'carry') {
+        const bank = bankAtPlayer();
+        if (bank) outlineBox(canvas, bank.x - 1, bank.y - 1, bank.w + 2, bank.h + 4, '#bca177');
+      }
+      drawBoss(canvas, time);
+      drawCpu(canvas, time);
+      drawKeeper(canvas, time);
+      drawDelivery(canvas, time);
+      drawBubble(canvas, game.request, time);
+      drawEffects(canvas, time, cameraLeft);
+      canvas.restore();
+    }
+
+    function drawGraph() {
+      pixel(graph, '#14202a', 0, 0, 112, 25);
+      for (const y of [3, 12, 23]) pixel(graph, '#384a53', 2, y, 108, 1);
+      const offset = 107 - game.history.length * 4;
+      game.history.forEach((hit, index) => {
+        const height = hit ? hitTime + 1 : hitTime + missPenalty - 1;
+        pixel(graph, hit ? '#aace88' : '#d99079', offset + index * 4, 23 - height, 3, height);
+      });
+    }
+
+    function drawPathDiagram(element, path) {
+      const ctx = element.getContext('2d');
+      const order = addressOrder(path).slice(0, path === 'row' ? 4 : 5);
+      pixel(ctx, '#121d27', 0, 0, 124, 42);
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 8; col++) {
+          const address = row * 8 + col + 1;
+          const visited = order.includes(address);
+          const x = 7 + col * 14;
+          const y = 3 + row * 7;
+          pixel(ctx, col < 4 ? '#3c5057' : '#4d4e56', x, y, 11, 5);
+          if (visited) steppedBox(ctx, x, y, 11, 5, '#c4aa78');
+        }
+      }
+      for (let i = 1; i < order.length; i++) {
+        const from = order[i - 1] - 1;
+        const to = order[i] - 1;
+        line(ctx, '#b9a373', 12 + from % 8 * 14, 5 + Math.floor(from / 8) * 7, 12 + to % 8 * 14, 5 + Math.floor(to / 8) * 7);
+      }
+    }
+
+    let lastFrame = 0;
+    let lastHud = 0;
+    let idleTime = 0;
+    let epilogue = 0;
+
+    function frame(now) {
+      const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .055) : 0;
+      lastFrame = now;
+      if (game.screen === 'menu') idleTime += dt;
+      if (game.screen === 'play' && !modal && !document.hidden) update(dt);
+      if (game.screen === 'ended') epilogue += dt;
+      else epilogue = 0;
+      const artTime = game.screen === 'menu' ? idleTime : game.t + epilogue;
+      drawArena(artTime);
+      scheduleMusic();
+      if (now - lastHud > 100) {
+        refreshMetrics();
+        lastHud = now;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    drawInterfaceMarks();
+    paintLanguage();
+    goToMenu(false);
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

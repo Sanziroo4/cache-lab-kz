@@ -37,6 +37,8 @@ button:hover:not(:disabled) { border-color: var(--green); }
 button:disabled { opacity: .55; cursor: default; }
 button.primary { color: #0f1f17; background: var(--green); font-weight: 650; }
 button.primary:hover:not(:disabled) { background: #88e1a9; }
+.game-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .4rem; padding: .5rem .8rem; border: 1px solid var(--edge); border-radius: .55rem; background: var(--card); color: var(--green); font-weight: 650; text-decoration: none; }
+.game-link:hover { border-color: var(--green); }
 .tabs, .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .tabs { margin: 1.35rem 0 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--edge); }
 .tabs button[aria-selected="true"] { background: var(--card); color: var(--green); border-color: var(--green); }
@@ -80,6 +82,7 @@ input[type="radio"] { accent-color: var(--green); flex: none; }
   <header>
     <h1>Кэш зертханасы</h1>
     <p class="note">Кэш жадтың өнімділікке және қауіпсіздікке әсері</p>
+    <a class="game-link" href="./game/index.html">Кэшке саяхат ойынын ашу</a>
   </header>
   <nav class="tabs" role="tablist" aria-label="Зертхана бөлімдері">
     <button id="tab-sim" role="tab" type="button" aria-controls="sim" aria-selected="true">Симулятор</button>
